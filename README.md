@@ -76,7 +76,7 @@ O fluxo de trabalho da equipe foi estruturado para garantir a rastreabilidade e 
 - Os arquivos originais estão na pasta `/staging/dbc`
 	- Arquivos originais em formato `.dbc`
 - Arquivos descompactados estão na pasta `/staging/dbf`
-	- Arquivos descompactados utilizando para o formato `.dbf` utilizando [código Python](../src/decompress.py).
+	- Arquivos descompactados utilizando para o formato `.dbf` utilizando [código Python](src/decompress.py).
 - O formato original tem como sufixo `.dbc`; trata-se de uma compactação do `.dbf`, o formato original trabalhado pelo programa oficial do DATASUS, o TabWin.
 - Uma possível conversão pode ser realizada de `.dbf` $\rightarrow$ `.csv` a depender de necessidade futura na integração com o banco de dados.
 - Os arquivos possuem nomes padronizados
@@ -95,9 +95,9 @@ O fluxo de trabalho da equipe foi estruturado para garantir a rastreabilidade e 
 - Os arquivos são obtidos no formato original através da conexão FTP no endereço `ftp://ftp.datasus.gov.br`.
 - Para realizar o download automatizado dos arquivos, foi utilizado a linguagem Python.
 #### 2.1.1 Código utilizados para baixar e analisar os dados
-- O código principal para download encontra-se em [src/download.py](../src/download.py)
+- O código principal para download encontra-se em [src/download.py](src/download.py)
 	- [Link do ChatGPT, chat de auxílio na criação do código](https://chatgpt.com/share/6a9d5da0-f318-83e9-9f12-776229f03286)
-- O código para descompactação está em [src/decompress.py](../src/decompress.py)
+- O código para descompactação está em [src/decompress.py](src/decompress.py)
   - Para usar o código, é necessário instalar o pacote [datasus_dbc](https://github.com/mymatsubara/datasus-dbc-py/blob/main/datasus_dbc.pyi), para isso, execute:
     - `pip install -r requirements.txt`
     - Onde, [requirements.txt](requirements.txt) representa as dependências do Python.
@@ -105,7 +105,7 @@ O fluxo de trabalho da equipe foi estruturado para garantir a rastreabilidade e 
 # 3 Análise preliminar
 ![Diagrama do banco](database/model/bd_sih_workbench.svg)
 ### 3.1 Dicionário de dados
-- O dicionário de dados está localizado em [docs/data_dic.md](data_dictionary/data_dic.md).
+- O dicionário de dados está localizado em [docs/data_dictionary.md](docs/data_dictionary/data_dictionary.md).
 ### 3.2 Problemas nos dados
 1. Um dos problemas encontrados nos dados, e é o mais crítico, é a existência de campos com códigos.
    - Ex.: `RACA_COR` pode ser (`1`, `2`, `3`...)
@@ -120,7 +120,7 @@ O fluxo de trabalho da equipe foi estruturado para garantir a rastreabilidade e 
 - Em outra análise, foram discutidas poucas variáveis ainda não claras o suficiente para torná-la fixa, são elas:
 	- `Competencia`, `ref_Municipio`, `Procedimentos`
 - Para uma visualização breve do desenvolvimento do diagrama de entidades (ER), virifique:
-  - [bd_sih_workbench.mwb](../database/model/bd_sih_workbench.mwb)
+  - [bd_sih_workbench.mwb](database/model/bd_sih_workbench.mwb)
   - O diagrama EER utilizando o MySQL Community Edition.
 # 3 Tema
 ## 3.1 Subtema principal
