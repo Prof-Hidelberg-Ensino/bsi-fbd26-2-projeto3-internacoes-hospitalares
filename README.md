@@ -25,6 +25,8 @@
 [4 Requisitos](#4-requisitos)  
  [4.1 Escopo do Projeto](#41-escopo-do-projeto)  
  [4.2 Requisitos Funcionais (Perguntas de Negócio)](#42-requisitos-funcionais-perguntas-de-negócio)  
+ [4.3 Requisitos Não Funcionais (Integridade e Qualidade)](#43-requisitos-não-funcionais-integridade-e-qualidade)  
+[5 Ferramentas](#5-ferramentas)  
 
 --- 
 
@@ -164,20 +166,34 @@ Mapeamento da taxa de óbitos hospitalares por grupo de causas (CID-10), faixa e
 - O que incide dentro desses hospitais que causam isso?
 
 # 4 Requisitos
-Com base na exploração da fonte e na decisão estratégica do grupo, o projeto seguirá as seguintes diretrizes:
+O levantamento de requisitos foi fundamentado na Análise de Documentos técnicos do DATASUS (Informes Técnicos e Manuais TabWin) e nas definições estratégicas da equipe. O objetivo é assegurar que a estrutura do banco de dados suporte a transição dos dados brutos para informações normalizadas e seguras.
 
-## 4.1 Escopo do Projeto
-O banco de dados contemplará os registros de internações do sistema SIHSUS (arquivos tipo RD), focando especificamente nos atributos que permitem o cruzamento entre o **município de residência** do paciente (`MUNIC_RES`) e o **município de internação** (`MUNIC_MOV`). O escopo inclui a integração de tabelas de domínio para diagnósticos (**CID-10**), procedimentos (**SIGTAP**) e estabelecimentos (**CNES**).
+### 4.1 Escopo do Projeto
+O banco de dados contemplará o processamento e a carga dos registros de internações hospitalares (SIHSUS), focando especificamente nos arquivos do tipo **RD (Reduzidos)**.
 
-## 4.2 Requisitos Funcionais (Perguntas de Negócio)
-Para atender ao subtema de **Fluxo de Deslocamento Hospitalar**, o banco de dados deverá ser capaz de responder:
+* **Foco Analítico:** O projeto prioriza o cruzamento entre o município de residência do paciente (`MUNIC_RES`) e o município de internação (`MUNIC_MOV`), permitindo o mapeamento de fluxos migratórios para saúde.
+* **Integração de Domínios:** O escopo inclui a carga de tabelas de referência indispensáveis para a tradução de códigos técnicos, como CID-10 (diagnósticos), SIGTAP (procedimentos), CBO (ocupações) e CNES (estabelecimentos).
+* **Ciclo de Dados:** O projeto abrange desde a ingestão na área de STAGING (preservando os arquivos originais) até a Normalização dos dados em um modelo relacional robusto.
 
-* **Identificação de Polos:** Quais municípios concentram o maior volume de pacientes vindos de fora?
-* **Padrão de Rede (Hubs):** Existe um padrão de "hub" hospitalar, onde poucos municípios atendem uma região inteira?
-* **Dinâmica Territorial:** O deslocamento ocorre majoritariamente entre municípios pequenos e vizinhos maiores, ou entre municípios de porte similar?
-* **Motivação Clínica:** Que tipos de diagnóstico (CID-10) mais motivam o deslocamento, indicando possível ausência de especialidades locais?
-* **Impacto no Desfecho:** Pacientes que se deslocam apresentam tempo de permanência ou taxa de óbito estatisticamente diferentes dos atendidos em seu próprio município?
-* **Análise de Tendência:** Como esse fluxo de deslocamento evoluiu ao longo do tempo (crescente, estável ou sazonal)?
+### 4.2 Requisitos Funcionais (Perguntas de Negócio)
+Para atender ao subtema de **Fluxo de Deslocamento Hospitalar**, a estrutura do SGBD deve ser modelada para responder, via consultas SQL, às seguintes perguntas fundamentais:
+
+1. Quais municípios concentram o maior volume de pacientes vindos de fora?
+2. Existe um padrão de "hub" hospitalar, onde poucos municípios atendem uma região inteira?
+3. O deslocamento ocorre mais entre municípios pequenos e vizinhos maiores, ou também entre municípios de porte similar?
+4. Que tipos de diagnóstico mais motivam deslocamento, indicando ausência de especialidade local?
+5. Pacientes que se deslocam têm tempo de permanência ou taxa de óbito diferente dos atendidos localmente?
+6. Esse padrão de deslocamento varia por região do país?
+7. O deslocamento mudou ao longo do tempo — é crescente, estável ou sazonal?
+8. Existe relação entre o porte populacional do município de origem e a distância/frequência de deslocamento?
+
+### 4.3 Requisitos Não Funcionais (Integridade e Qualidade)
+Para garantir a confiabilidade do banco de dados em um cenário de dados reais, o SGBD deve cumprir os seguintes critérios:
+
+* **Repetibilidade:** O processo de ETL (Extração, Transformação e Carga) deve permitir que os dados sejam recarregados N vezes sem perda de consistência.
+* **Proveniência:** Cada registro deve ser rastreável até sua fonte original, utilizando metadados de controle como data de carga e identificação do arquivo fonte.
+* **Integridade Referencial:** A modelagem deve garantir, via chaves estrangeiras (FKs), a consistência entre as internações e suas respectivas tabelas de domínio (pacientes, diagnósticos e estabelecimentos).
+* **Tratamento de Dados:** A estrutura deve prever o gerenciamento de campos codificados e o tratamento de registros vazios ou inconsistentes identificados na análise preliminar.
 
 
 # 5 Ferramentas
