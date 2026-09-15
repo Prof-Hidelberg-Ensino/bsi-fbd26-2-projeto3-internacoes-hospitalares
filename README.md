@@ -103,7 +103,7 @@ O fluxo de trabalho da equipe foi estruturado para garantir a rastreabilidade e 
     - Onde, [requirements.txt](requirements.txt) representa as dependências do Python.
 
 # 3 Análise preliminar
-![Diagrama do banco](database/model/diagrama_er.svg)
+![Diagrama do banco](database/model/bd_sih_workbench.svg)
 ### 3.1 Dicionário de dados
 - O dicionário de dados está localizado em [docs/data_dic.md](data_dictionary/data_dic.md).
 ### 3.2 Problemas nos dados
