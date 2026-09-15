@@ -1,4 +1,12 @@
 ## 1.0 Fluxo do Trabalho
+O fluxo de trabalho da equipe foi estruturado para garantir a rastreabilidade e a automação do ciclo de desenvolvimento, permitindo que a carga de dados seja executada **N vezes** sem perda de integridade. As etapas executadas foram:
+
+1. **Estudo de Domínio e Fonte:** Análise da "Visão Geral" do projeto para compreensão do sistema **SIHSUS** (Sistema de Informações Hospitalares do SUS) e identificação do servidor FTP do **DATASUS** como fonte primária.
+2. **Organização Interna:** Planejamento e divisão de papéis em duplas, separando as frentes de captura técnica, documentação de metadados (Dicionário de Dados) e análise de requisitos funcionais.
+3. **Ingestão Automatizada de Dados (Staging):** Desenvolvimento e execução do script **download.py**. O código realiza a conexão via protocolo FTP com o servidor `ftp.datasus.gov.br`, automatizando a captura de arquivos brutos em formato `.dbc` e armazenando-os na área de **STAGING** para preservar a proveniência dos dados.
+4. **Processamento e Conversão:** Implementação do script **decompress.py** para realizar a descompactação dos arquivos `.dbc` para o formato `.dbf`, tornando os dados legíveis para análise exploratória e futura integração.
+5. **Metadados e Análise Preliminar:** Criação dos arquivos `data_dic.md` e `data_dic.csv` para traduzir atributos codificados (ex: `RACA_COR`, `DIAG_PRINC`) e identificação das entidades fundamentais para o banco: **AIH, Paciente, Estabelecimento, Internação e Diagnóstico**.
+6. **Modelagem e Definição Estratégica:** Início do projeto conceitual/lógico no MySQL Workbench (**bd\_sih\_workbench.mwb**) e realização de brainstorming para a escolha do subtema definitivo: **"Fluxo de deslocamento hospitalar entre municípios"**
 
 ## 2.0 Divisão de responsabilidades das etapas
 ### 2.1 Documentação Entregável da Fase 01:
@@ -117,3 +125,20 @@ Mapeamento da taxa de óbitos hospitalares por grupo de causas (CID-10), faixa e
 ---
 
 ## 11.0 Requisitos
+
+Com base na exploração da fonte e na decisão estratégica do grupo, o projeto seguirá as seguintes diretrizes:
+
+### 11.1 Escopo do Projeto
+
+O banco de dados contemplará os registros de internações do sistema SIHSUS (arquivos tipo RD), focando especificamente nos atributos que permitem o cruzamento entre o **município de residência** do paciente (`MUNIC_RES`) e o **município de internação** (`MUNIC_MOV`). O escopo inclui a integração de tabelas de domínio para diagnósticos (**CID-10**), procedimentos (**SIGTAP**) e estabelecimentos (**CNES**).
+
+### 11.2 Requisitos Funcionais (Perguntas de Negócio)
+
+Para atender ao subtema de **Fluxo de Deslocamento Hospitalar**, o banco de dados deverá ser capaz de responder:
+
+* **Identificação de Polos:** Quais municípios concentram o maior volume de pacientes vindos de fora?
+* **Padrão de Rede (Hubs):** Existe um padrão de "hub" hospitalar, onde poucos municípios atendem uma região inteira?
+* **Dinâmica Territorial:** O deslocamento ocorre majoritariamente entre municípios pequenos e vizinhos maiores, ou entre municípios de porte similar?
+* **Motivação Clínica:** Que tipos de diagnóstico (CID-10) mais motivam o deslocamento, indicando possível ausência de especialidades locais?
+* **Impacto no Desfecho:** Pacientes que se deslocam apresentam tempo de permanência ou taxa de óbito estatisticamente diferentes dos atendidos em seu próprio município?
+* **Análise de Tendência:** Como esse fluxo de deslocamento evoluiu ao longo do tempo (crescente, estável ou sazonal)?
