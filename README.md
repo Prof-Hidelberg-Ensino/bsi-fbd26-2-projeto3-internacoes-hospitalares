@@ -31,6 +31,8 @@
 --- 
 
 # Introdução
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Este projeto, desenvolvido na disciplina de Fundamentos de Banco de Dados — ofertada pela *Universidade Federal Rural de Pernambuco – Unidade Acadêmica de Serra Talhada* (UFRPE/UAST) e ministrada pelo *Prof. Me. Hidelberg “**Berg**” Oliveira Albuquerque* — tem como objetivo desenvolver um banco de dados relacional a partir dos dados de internações hospitalares disponibilizados pelo DATASUS, por meio do SIH/SUS. A proposta abrange a obtenção, análise, organização e normalização dos dados, garantindo sua rastreabilidade e integridade. Como foco principal, será analisado o fluxo de deslocamento de pacientes entre municípios para realização de internações hospitalares.
+
 # 1 Organização do Projeto
 ## 1.1 Fluxo do Trabalho
 O fluxo de trabalho da equipe foi estruturado para garantir a rastreabilidade e a automação do ciclo de desenvolvimento, permitindo que a carga de dados seja executada **N vezes** sem perda de integridade. As etapas executadas foram:
@@ -119,9 +121,13 @@ O fluxo de trabalho da equipe foi estruturado para garantir a rastreabilidade e 
 	- `AIH`, `Paciente`, `Internacao`, `Estabelecimento`, `Diagnostico`
 - Em outra análise, foram discutidas poucas variáveis ainda não claras o suficiente para torná-la fixa, são elas:
 	- `Competencia`, `ref_Municipio`, `Procedimentos`
-- Para uma visualização breve do desenvolvimento do diagrama de entidades (ER), virifique:
+- Para uma visualização breve do desenvolvimento do diagrama de entidades (ER), verifique:
   - [bd_sih_workbench.mwb](database/model/bd_sih_workbench.mwb)
   - O diagrama EER utilizando o MySQL Community Edition.
+  - Ou acesse: [Diagrama EER em .svg](database/model/bd_sih_workbench.svg)
+- Para uma visualização das tabelas documentadas, acesse o [dicionário de dados](docs/data_dictionary/data_dictionary.md).
+ 
+  
 # 3 Tema
 ## 3.1 Subtema principal
 ### Fluxo de deslocamento hospitalar entre municípios
