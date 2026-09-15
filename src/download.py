@@ -48,13 +48,13 @@ def conectar_ftp():
 TIPO = ["RD"]
 
 # Todos os estados abrangidos pelo escopo do subtema
-UF_TOTAL = ["AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA","PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP","TO"]
+UF_TOTAL = ["AC"]
 
 # Todos os anos da análise de dados
 ANOS = ["26"]
 
 # Todos os meses do ano
-MESES = ["01","02","03","04","05","06","07","08", "09", "10","11","12"]
+MESES = ["01","02"]
 
 # PADRÃO DE ARQUIVOS:
 # RDAC2601
@@ -125,6 +125,7 @@ def download():
                     f"RETR {elemento}",
                     arquivo.write
                         )
+        registrar_metadados(elemento)
 
 # ================================================================================================
 # VERIFICA SE O ARQUIVO FOI BAIXADO POR COMPLETO
@@ -151,4 +152,54 @@ def obter_caminho(elemento, criar_caminho=False):
     return caminho_local
 
 # ================================================================================================
+# METADADOS
+# ================================================================================================
+import csv
+from datetime import datetime
+
+ARQUIVO_METADATA = Path("staging/metadata/download_manifest.csv")
+
+def registrar_metadados(elemento):
+    caminho = obter_caminho(elemento)
+
+    if not ARQUIVO_METADATA.exists():
+        ARQUIVO_METADATA.parent.mkdir(
+            parents=True,
+            exist_ok=True
+        )
+        with open(ARQUIVO_METADATA,"a",newline="",encoding="utf-8") as arquivo:
+            csv.writer(arquivo).writerow([
+                "nome_arquivo",
+                "tipo",
+                "uf",
+                "ano_competencia",
+                "mes_competencia",
+                "data_carga",
+                "tamanho_bytes",
+                "sha256",
+                "path"
+            ])
+    with open(ARQUIVO_METADATA,"a",newline="",encoding="utf-8") as arquivo:
+        csv.writer(arquivo).writerow([
+            elemento, # todo o nome
+            elemento[0:2], # tipo
+            elemento[2:4], # uf
+            elemento[4:6], # ano competencia
+            elemento[6:8], # mes competencia
+            datetime.now().isoformat(timespec="seconds"), # data e hora atual do fim do download(), com precisão em segundos
+            caminho.stat().st_size,
+            calcular_hash(caminho),
+            caminho
+            ])
+
+import hashlib
+def calcular_hash(caminho):
+    sha256 = hashlib.sha256()
+
+    with open(caminho, "rb") as arquivo:
+        for bloco in iter(lambda: arquivo.read(8192), b""):
+            sha256.update(bloco)
+
+    return sha256.hexdigest()
+
 main()
