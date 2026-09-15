@@ -16,10 +16,10 @@ from ftplib import FTP
 # Biblioteca para lidar com loca de diretórios no computador
 from pathlib import Path
 
-
 # ================================================================================================
 # CONFIGURAÇÕES
 # ================================================================================================
+# Onde vai ser armazenado os arquivos compactados do projeto.
 DIRETORIO_ARMAZENAMENTO = Path("staging/dbc")
 
 def main():
@@ -42,11 +42,18 @@ def conectar_ftp():
     return ftp
 
 # ================================================================================================
-# ESCOPO
+# ESCOPO: Depende da necessidade dos arquivos.
 # ================================================================================================
+# O tipo pode ser RD ou SP
 TIPO = ["RD"]
+
+# Todos os estados abrangidos pelo escopo do subtema
 UF_TOTAL = ["AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA","PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP","TO"]
+
+# Todos os anos da análise de dados
 ANOS = ["26"]
+
+# Todos os meses do ano
 MESES = ["01","02","03","04","05","06","07","08", "09", "10","11","12"]
 
 # PADRÃO DE ARQUIVOS:
