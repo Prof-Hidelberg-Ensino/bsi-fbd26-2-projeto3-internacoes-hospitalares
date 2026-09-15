@@ -193,7 +193,7 @@ def registrar_metadados(elemento):
             ])
 
 import hashlib
-def calcular_hash(caminho):
+def calcular_hash(caminho): # o hash é um cálculo de todos os bytes do arquivo, determinando todo o conteúdo resumido em 64 caracteres hexadecimais, serve para comparar integridade, pois se 1 bit estiver diferente, todo o hash será diferente
     sha256 = hashlib.sha256()
 
     with open(caminho, "rb") as arquivo:
@@ -202,4 +202,5 @@ def calcular_hash(caminho):
 
     return sha256.hexdigest()
 
+# ================================================================================================
 main()
