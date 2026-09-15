@@ -1,2 +1,7 @@
 .venv/
-staging/
+.staging/*
+!.staging/metadata/
+!.staging/metadata/**
+!.staging/dbc/
+.staging/dbc/*
+!.staging/dbc/*.dbc
