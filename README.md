@@ -72,7 +72,8 @@ O fluxo de trabalho da equipe foi estruturado para garantir a rastreabilidade e 
 3. Divisão de responsabilidades
 4. Apresentação de subtemas, brainstorming de ideias
 
-## 1.4 Cópia do slide em PDF
+## 1.4 Apresentação por slide do PDF
+https://youtu.be/efw-yxMpr7k
 
 # 2 Dados Brutos
 - Os arquivos originais estão na pasta `/staging/dbc`
