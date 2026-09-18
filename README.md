@@ -5,7 +5,7 @@
  [1.2 Divisão de responsabilidades das etapas](#12-divisão-de-responsabilidades-das-etapas)  
  [1.3 Relatório de reuniões](#13-relatório-de-reuniões)  
   [1.3.1 Reunião (07/09/2026)](#131-reunião-07092026)  
- [1.4 Cópia do slide em PDF](#14-cópia-do-slide-em-pdf)  
+ [1.4 Apresentação por slide do projeto](#14-apresentação-por-slide-do-projeto)  
 [2 Dados Brutos](#2-dados-brutos)  
  [2.1 Forma de obtenção](#21-forma-de-obtenção)  
   [2.1.1 Código utilizados para baixar e analisar os dados](#211-código-utilizados-para-baixar-e-analisar-os-dados)  
@@ -72,7 +72,7 @@ O fluxo de trabalho da equipe foi estruturado para garantir a rastreabilidade e 
 3. Divisão de responsabilidades
 4. Apresentação de subtemas, brainstorming de ideias
 
-## 1.4 Apresentação por slide do PDF
+## 1.4 Apresentação por slide do projeto
 https://youtu.be/efw-yxMpr7k
 
 # 2 Dados Brutos
