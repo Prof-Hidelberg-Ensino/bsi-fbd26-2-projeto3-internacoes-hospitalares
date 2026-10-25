@@ -32,6 +32,7 @@
 ---
 
 ## AIH
+Autorização de Internação Hospitalar (AIH) é o documento oficial do Sistema Único de Saúde (SUS) usado para registrar, autorizar e pagar as internações hospitalares na rede pública ou conveniada.
 
 | Campo | Tipo | Chave | Descrição |
 |---|---|---|---|
