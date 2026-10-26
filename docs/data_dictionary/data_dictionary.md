@@ -25,6 +25,24 @@
 
 
 # Entidades mapeadas
+## municipio
+utilizar br_municip.cnv
+
+MUNIC_RES
+MUNIC_MOV
+
+se br_municip.cnv for igual a br_municgestor.cnv, então municipio também terá
+
+> br_municgestor.cnv possui todos os de br_municip.cnv, com excessão de 
+
+UF_ZI
+
+|     | atributo | tipo        | descrição                                            |
+| --- | -------- | ----------- | ---------------------------------------------------- |
+|     | id       | char(6)     | Código do município, interpretado por br_municip.cnv |
+|     | nome     | varchar(45) | Nome do município                                    |
+|     | uf       | char(2)     | unidade federativa do município                      |
+
 
 ## 1. `gestor` 
 
@@ -81,35 +99,35 @@ Dados relativos ao evento de internação.
 
 Identificação, localização e natureza do estabelecimento.
 
-| seq_rd | atributo    | tipo_dbf   | descrição                                                                                                     |
-| -----: | :---------- | :--------- | :------------------------------------------------------------------------------------------------------------ |
-|      5 | `cgc_hosp`  | `char(14)` | CNPJ do Estabelecimento.                                                                                      |
-|     44 | `natureza`  | `char(2)`  | Natureza jurídica do hospital (com conteúdo até maio/12). Era utilizada a classificação de Regime e Natureza. |
-|     45 | `nat_jur`   | `char(4)`  | Natureza jurídica do Estabelecimento, conforme a Comissão Nacional de Classificação - CONCLA                  |
-|     46 | `gestao`    | `char(1)`  | Indica o tipo de gestão do hospital.                                                                          |
-|     49 | `munic_mov` | `char(6)`  | Município do Estabelecimento.                                                                                 |
-|     75 | `cnes`      | `char(7)`  | Código CNES do hospital.                                                                                      |
-|     76 | `cnpj_mant` | `char(14)` | CNPJ da mantenedora.                                                                                          |
+| seq_rd | atributo    | tipo_dbf   | descrição                                                                                                     |           |
+| -----: | :---------- | :--------- | :------------------------------------------------------------------------------------------------------------ | :-------- |
+|      5 | `cgc_hosp`  | `char(14)` | CNPJ do Estabelecimento.                                                                                      |           |
+|     44 | `natureza`  | `char(2)`  | Natureza jurídica do hospital (com conteúdo até maio/12). Era utilizada a classificação de Regime e Natureza. |           |
+|     45 | `nat_jur`   | `char(4)`  | Natureza jurídica do Estabelecimento, conforme a Comissão Nacional de Classificação - CONCLA                  |           |
+|     46 | `gestao`    | `char(1)`  | Indica o tipo de gestão do hospital.                                                                          |           |
+|     49 | `munic_mov` | `char(6)`  | Município do Estabelecimento.                                                                                 | municipio |
+|     75 | `cnes`      | `char(7)`  | Código CNES do hospital.                                                                                      |           |
+|     76 | `cnpj_mant` | `char(14)` | CNPJ da mantenedora.                                                                                          |           |
 
 ## 5. `paciente`
 
 Características declaradas do paciente na AIH.
 
-| seq_rd | atributo     | tipo_dbf     | descrição                                                                    |
-| -----: | :----------- | :----------- | :--------------------------------------------------------------------------- |
-|      8 | `cep`        | `char(8)`    | CEP do paciente.                                                             |
-|      9 | `munic_res`  | `char(6)`    | Município de Residência do Paciente                                          |
-|     10 | `nasc`       | `char(8)`    | Data de nascimento do paciente (aaaammdd).                                   |
-|     11 | `sexo`       | `char(1)`    | Sexo do paciente.                                                            |
-|     50 | `cod_idade`  | `char(1)`    | Unidade de medida da idade.                                                  |
-|     51 | `idade`      | `numeric(2)` | Idade.                                                                       |
-|     54 | `nacional`   | `char(2)`    | Código da nacionalidade do paciente.                                         |
-|     60 | `num_filhos` | `numeric(2)` | Número de filhos do paciente.                                                |
-|     61 | `instru`     | `char(1)`    | Grau de instrução do paciente.                                               |
-|     68 | `cbor`       | `char(3)`    | Ocupação do paciente, segundo a Classificação Brasileira de Ocupações – CBO. |
-|     70 | `vincprev`   | `char(1)`    | Vínculo com a Previdência.                                                   |
-|     84 | `raca_cor`   | `char(4)`    | Raça/Cor do paciente.                                                        |
-|     85 | `etnia`      | `char(4)`    | Etnia do paciente, se raça cor for indígena.                                 |
+| seq_rd | atributo     | tipo_dbf     | descrição                                                                    |           |
+| -----: | :----------- | :----------- | :--------------------------------------------------------------------------- | :-------- |
+|      8 | `cep`        | `char(8)`    | CEP do paciente.                                                             |           |
+|      9 | `munic_res`  | `char(6)`    | Município de Residência do Paciente                                          | municipio |
+|     10 | `nasc`       | `char(8)`    | Data de nascimento do paciente (aaaammdd).                                   |           |
+|     11 | `sexo`       | `char(1)`    | Sexo do paciente.                                                            |           |
+|     50 | `cod_idade`  | `char(1)`    | Unidade de medida da idade.                                                  |           |
+|     51 | `idade`      | `numeric(2)` | Idade.                                                                       |           |
+|     54 | `nacional`   | `char(2)`    | Código da nacionalidade do paciente.                                         |           |
+|     60 | `num_filhos` | `numeric(2)` | Número de filhos do paciente.                                                |           |
+|     61 | `instru`     | `char(1)`    | Grau de instrução do paciente.                                               |           |
+|     68 | `cbor`       | `char(3)`    | Ocupação do paciente, segundo a Classificação Brasileira de Ocupações – CBO. |           |
+|     70 | `vincprev`   | `char(1)`    | Vínculo com a Previdência.                                                   |           |
+|     84 | `raca_cor`   | `char(4)`    | Raça/Cor do paciente.                                                        |           |
+|     85 | `etnia`      | `char(4)`    | Etnia do paciente, se raça cor for indígena.                                 |           |
 
 ## 6. `uti`
 
