@@ -202,6 +202,11 @@ Códigos CID e seus tipos conforme os campos de origem.
 | | `ano_cmpt` | `char(4)` | Ano da competência de processamento. | PK; Referenciado por `aih.ano_cmpt` | NOT NULL; PRIMARY KEY |
 | | `mes_cmpt` | `char(2)` | Mês da competência de processamento. | PK; Referenciado por `aih.mes_cmpt` | NOT NULL; PRIMARY KEY |
 
+## `ref_procedimentos`
+| Atributo | Tipo | Descrição | Relacionamento | Restrições |
+|---|---|---|---|---|
+| `ip_cod` | `char(10)` | Código de identificação do procedimento no SIGTAP. | `procedimentos.proc_solic`, `procedimentos.proc_rea` | PK, UNIQUE, NOT NULL |
+| `ip_dscr` | `varchar(45)` | Descrição textual do procedimento. | | NOT NULL |
 
 
 # RELACIONAMENTOS
