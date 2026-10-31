@@ -5,7 +5,7 @@
  [1.2 Divisão de responsabilidades das etapas](#12-divisão-de-responsabilidades-das-etapas)  
  [1.3 Relatório de reuniões](#13-relatório-de-reuniões)  
   [1.3.1 Reunião (07/09/2026)](#131-reunião-07092026)  
- [1.4 Apresentação por slide do projeto](#14-apresentação-por-slide-do-projeto)  
+ [1.4 Apresentações por slide do projeto](#14-apresentações-por-slide-do-projeto)  
 [2 Dados Brutos](#2-dados-brutos)  
  [2.1 Forma de obtenção](#21-forma-de-obtenção)  
   [2.1.1 Código utilizados para baixar e analisar os dados](#211-código-utilizados-para-baixar-e-analisar-os-dados)  
@@ -72,8 +72,9 @@ O fluxo de trabalho da equipe foi estruturado para garantir a rastreabilidade e 
 3. Divisão de responsabilidades
 4. Apresentação de subtemas, brainstorming de ideias
 
-## 1.4 Apresentação por slide do projeto
-https://youtu.be/efw-yxMpr7k
+## 1.4 Apresentações por slide do projeto
+Fase 1: https://youtu.be/efw-yxMpr7k <br>
+Fase 2: https://youtu.be/dQSCDlHe-gc?is=07dBUv8y39f3re3f
 
 # 2 Dados Brutos
 - Os arquivos originais estão na pasta `/staging/dbc`
