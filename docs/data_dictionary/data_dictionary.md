@@ -16,12 +16,20 @@ Os dados originais são organizados em colunas, a `seq_rd` é a ordenação dess
 > se `br_municip.cnv` for igual a `br_municgestor.cnv`, então municipio também substituirá `uf_zi`
 > `br_municgestor.cnv` é quase idêntico ao `br_municip.cnv`, cabe análise futura.
 
+> referênncia de detalhamento da tabela do IBGE: RELATORIO_DTB_BRASIL_MUNICIPIO.ods
 
-| seq_rd | atributo | tipo | descrição | relacionamento | restrições |
-| ---: | --- | --- | --- | --- | --- |
-| | `id` | `char(6)` | Código do município, interpretado por br_municip.cnv | PK; Referenciado por `paciente.munic_res`, `estabelecimento.munic_mov` | NOT NULL; PRIMARY KEY |
-| | `nome` | `varchar(45)` | Nome do município |  |  |
-| | `uf` | `char(2)` | Unidade federativa do município |  | NOT NULL; UNIQUE |
+| seq_rd | atributo                      | tipo          | descrição                                            | relacionamento                                                         | restrições            |
+| -----: | ----------------------------- | ------------- | ---------------------------------------------------- | ---------------------------------------------------------------------- | --------------------- |
+|        | `cod_municipio_datasus`       | `char(6)`     | Código do município, interpretado por br_municip.cnv | PK; Referenciado por `paciente.munic_res`, `estabelecimento.munic_mov` | NOT NULL; PRIMARY KEY |
+|        | `uf`                          | `char(2)`     | Unidade federativa do município                      |                                                                        | NOT NULL; UNIQUE      |
+|        | `nome_uf`                     | `varchar(19)` | Nome da unidade federativa do município              |                                                                        |                       |
+|        | `reg_geo_intermediaria`       | `char(4)`     | Região Geográfica Intermediária                      |                                                                        |                       |
+|        | `nome_reg_geo_intermediaria`  | `varchar(45)` | Nome Região Geográfica Intermediária                 |                                                                        |                       |
+|        | `reg_geo_imediata`            | char(6)       | Região Geográfica Imediata                           |                                                                        |                       |
+|        | `nome_reg_geo_imediata`       | varchar(45)   |                                                      |                                                                        |                       |
+|        | `municipio`                   | char(5)       |                                                      |                                                                        |                       |
+|        | `cod_municipio_completo_ibge` | char(7)       |                                                      |                                                                        |                       |
+|        | `nome_municipio`              | `varchar(45)` | Nome do município                                    |                                                                        |                       |
 
 
 
@@ -142,15 +150,15 @@ Uso e valores de UTI e unidades intermediárias conforme o mapeamento.
 Procedimentos solicitado e realizado.
 Os procedimentos são referenciados no arquivo `TB_SIGTAW.dbf`
 
-| seq_rd | atributo | tipo | descrição | relacionamento | restrições |
-| ---: | --- | --- | --- | --- | --- |
-| | `idprocedimentos` | `int` | Identificador interno do registro de procedimentos. | PK | NOT NULL; PRIMARY KEY; sem AUTO_INCREMENT |
-| 23 | `proc_solic` | `char(10)` | Procedimento solicitado. | FK → `ref_procedimentos.ip_cod` | NOT NULL; FK; ON DELETE/UPDATE NO ACTION |
-| 24 | `proc_rea` | `char(10)` | Procedimento realizado. | FK → `ref_procedimentos.ip_cod` | NOT NULL; FK; ON DELETE/UPDATE NO ACTION |
-| 80| `complex` | `char(2)` | Classificação de complexidade do procedimento (campo presente no modelo). |  |  |
-| 81| `financ` | `char(2)` | Classificação de financiamento (campo presente no modelo). |  |  |
-| 82| `faec_tp` | `char(6)` | Tipo FAEC (campo presente no modelo). |  |  |
-| | `internacao_id` | `int` | Internação associada aos procedimentos. | FK → `internacao.id` | NOT NULL; FK; ON DELETE/UPDATE NO ACTION |
+| seq_rd | atributo          | tipo       | descrição                                                                 | relacionamento                  | restrições                                |
+| -----: | ----------------- | ---------- | ------------------------------------------------------------------------- | ------------------------------- | ----------------------------------------- |
+|        | `idprocedimentos` | `int`      | Identificador interno do registro de procedimentos.                       | PK                              | NOT NULL; PRIMARY KEY; sem AUTO_INCREMENT |
+|     23 | `proc_solic`      | `char(10)` | Procedimento solicitado.                                                  | FK → `ref_procedimentos.ip_cod` | NOT NULL; FK; ON DELETE/UPDATE NO ACTION  |
+|     24 | `proc_rea`        | `char(10)` | Procedimento realizado.                                                   | FK → `ref_procedimentos.ip_cod` | NOT NULL; FK; ON DELETE/UPDATE NO ACTION  |
+|     80 | `complex`         | `char(2)`  | Classificação de complexidade do procedimento (campo presente no modelo). |                                 |                                           |
+|     81 | `financ`          | `char(2)`  | Classificação de financiamento (campo presente no modelo).                |                                 |                                           |
+|     82 | `faec_tp`         | `char(6)`  | Tipo FAEC (campo presente no modelo).                                     |                                 |                                           |
+|        | `internacao_id`   | `int`      | Internação associada aos procedimentos.                                   | FK → `internacao.id`            | NOT NULL; FK; ON DELETE/UPDATE NO ACTION  |
 
 ## `servicos`
 
@@ -171,30 +179,60 @@ Os procedimentos são referenciados no arquivo `TB_SIGTAW.dbf`
 Códigos CID e seus tipos conforme os campos de origem.
 
 
-| seq_rd | atributo | tipo | descrição | relacionamento | restrições |
-| ---: | --- | --- | --- | --- | --- |
-| | `iddiagnostico` | `int` | Identificador interno do registro de diagnóstico. | PK; Referenciado por `internacao.diagnostico_iddiagnostico` | NOT NULL; PRIMARY KEY; UNIQUE; sem AUTO_INCREMENT |
-| 41 | `diag_princ` | `char(4)` | Código do diagnóstico principal (CID10). |  |  |
-| 42 | `diag_secun` | `char(4)` | Código do diagnostico secundário (CID10). Preenchido com zeros a partir de 201501. |  |  |
-| 78 | `cid_asso` | `char(4)` | CID causa. |  |  |
-| 96 | `diagsec1` | `char(4)` | Diagnóstico secundário1. |  |  |
-| 97 | `diagsec2` | `char(4)` | Diagnóstico secundário 2. |  |  |
-| 98 | `diagsec3` | `char(4)` | Diagnóstico secundário 3. |  |  |
-| 99 | `diagsec4` | `char(4)` | Diagnóstico secundário 4. |  |  |
-| 100 | `diagsec5` | `char(4)` | Diagnóstico secundário 5. |  |  |
-| 101 | `diagsec6` | `char(4)` | Diagnóstico secundário 6. |  |  |
-| 102 | `diagsec7` | `char(4)` | Diagnóstico secundário 7. |  |  |
-| 103 | `diagsec8` | `char(4)` | Diagnóstico secundário 8. |  |  |
-| 104 | `diagsec9` | `char(4)` | Diagnóstico secundário 9. |  |  |
-| 105 | `tpdisec1` | `char(1)` | Tipo de diagnóstico secundário 1. |  |  |
-| 107 | `tpdisec2` | `char(1)` | Tipo de diagnóstico secundário 2. |  |  |
-| 108 | `tpdisec3` | `char(1)` | Tipo de diagnóstico secundário 3. |  |  |
-| 109 | `tpdisec4` | `char(1)` | Tipo de diagnóstico secundário 4. |  |  |
-| 110 | `tpdisec5` | `char(1)` | Tipo de diagnóstico secundário 5. |  |  |
-| 111 | `tpdisec6` | `char(1)` | Tipo de diagnóstico secundário 6. |  |  |
-| 112 | `tpdisec7` | `char(1)` | Tipo de diagnóstico secundário 7. |  |  |
-| 113 | `tpdisec8` | `char(1)` | Tipo de diagnóstico secundário 8. |  |  |
-| 114 | `tpdisec9` | `char(1)` | Tipo de diagnóstico secundário 9. |  |  |
+| seq_rd | atributo           | tipo          | descrição                                                                                                                          | relacionamento                                              | restrições                                    |
+| -----: | ------------------ | ------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------- |
+|        | `id_diagnostico`   | `int`         | Identificador interno do registro de diagnóstico.                                                                                  | PK; Referenciado por `internacao.diagnostico_iddiagnostico` | NOT NULL; PRIMARY KEY; UNIQUE; AUTO_INCREMENT |
+|        | `cd_cod`           | `char(4)`     | Código da CID-10                                                                                                                   | FK                                                          |                                               |
+|        | `tpdisec`          | `char(1)`     | Classificação original de `TPDISEC`. Indica se a condição já existia antes da internação ou se foi adquirida durante a internação. |                                                             |                                               |
+|        | `tipo_diagnostico` | `varchar(10)` | Campo original do DATASUS                                                                                                          |                                                             |                                               |
+
+## `ref_cid` 
+Baseado no arquivo `S_CID.DBF`
+Armazena os códigos da Classificação Internacional de Doenças – CID-10, suas descrições e informações complementares utilizadas na identificação e classificação dos diagnósticos das internações.
+
+| campo        | tipo e tam.   | descrição                                                         |
+| ------------ | ------------- | ----------------------------------------------------------------- |
+| `cd_cod`     | `char(4)`     | Código identificador do diagnóstico CID-10.                       |
+| `opc`        | `char(1)`     | Indicador de opção do código.                                     |
+| `cat`        | `char(1)`     | Indicador de categoria do diagnóstico.                            |
+| `subcat`     | `char(1)`     | Indicador de subcategoria do diagnóstico.                         |
+| `cd_descr`   | `varchar(50)` | Descrição textual do diagnóstico CID-10.                          |
+| `restrsexo`  | `char(1)`     | Indicador de restrição do diagnóstico por sexo.                   |
+| `campos_rad` | `char(3)`     | Informação complementar relacionada aos campos de radioterapia.   |
+| `estadio`    | `char(1)`     | Indicador de estadiamento.                                        |
+| `repete_rad` | `char(1)`     | Indicador relacionado à repetição de informações de radioterapia. |
+
+### Observações
+Na tabela `diagnostico`, a relação `1:N` com internação abrange e descreve todas as realidades, substituindo os campos originais do código de CID em `cod_cid`:
+
+|  41 | `diag_princ` | `char(4)` | Código do diagnóstico principal (CID10). |
+| --: | ------------ | --------- | ---------------------------------------- |
+|  78 | `cid_asso`   | `char(4)` | CID causa.                               |
+|  96 | `diagsec1`   | `char(4)` | Diagnóstico secundário1.                 |
+|  97 | `diagsec2`   | `char(4)` | Diagnóstico secundário 2.                |
+|  98 | `diagsec3`   | `char(4)` | Diagnóstico secundário 3.                |
+|  99 | `diagsec4`   | `char(4)` | Diagnóstico secundário 4.                |
+| 100 | `diagsec5`   | `char(4)` | Diagnóstico secundário 5.                |
+| 101 | `diagsec6`   | `char(4)` | Diagnóstico secundário 6.                |
+| 102 | `diagsec7`   | `char(4)` | Diagnóstico secundário 7.                |
+| 103 | `diagsec8`   | `char(4)` | Diagnóstico secundário 8.                |
+| 104 | `diagsec9`   | `char(4)` | Diagnóstico secundário 9.                |
+E, respectivamente, o tipo do diagnóstico secundário, se já era **preexistente** (`1`) ou se foi obtido durante a internação, ou seja, **adquirido** (`2`). Descrito em `TP_DIAGSEC.CNV`
+
+|     |            |           |                                   |
+| --: | ---------- | --------- | --------------------------------- |
+| 105 | `tpdisec1` | `char(1)` | Tipo de diagnóstico secundário 1. |
+| 107 | `tpdisec2` | `char(1)` | Tipo de diagnóstico secundário 2. |
+| 108 | `tpdisec3` | `char(1)` | Tipo de diagnóstico secundário 3. |
+| 109 | `tpdisec4` | `char(1)` | Tipo de diagnóstico secundário 4. |
+| 110 | `tpdisec5` | `char(1)` | Tipo de diagnóstico secundário 5. |
+| 111 | `tpdisec6` | `char(1)` | Tipo de diagnóstico secundário 6. |
+| 112 | `tpdisec7` | `char(1)` | Tipo de diagnóstico secundário 7. |
+| 113 | `tpdisec8` | `char(1)` | Tipo de diagnóstico secundário 8. |
+| 114 | `tpdisec9` | `char(1)` | Tipo de diagnóstico secundário 9. |
+###### `tipo_diagnostico`
+Classifica a função do diagnóstico no contexto da internação, conforme o campo original do DATASUS. Os únicos valores aceitos devem fazer parte do escopo dos nomes identificadores dos seguintes campos originais: `DIAG_PRINC`, `DIAG_SECUN`, `DIAGSEC1`, `DIAGSEC2`, `DIAGSEC3`, `DIAGSEC4`, `DIAGSEC5`, `DIAGSEC6`, `DIAGSEC7`, `DIAGSEC8`, `DIAGSEC9`, `CID_ASSO`.	
+
 
 ## `competencia`
 | seq_rd | atributo | tipo | descrição | relacionamento | restrições |
@@ -203,10 +241,10 @@ Códigos CID e seus tipos conforme os campos de origem.
 | | `mes_cmpt` | `char(2)` | Mês da competência de processamento. | PK; Referenciado por `aih.mes_cmpt` | NOT NULL; PRIMARY KEY |
 
 ## `ref_procedimentos`
-| Atributo | Tipo | Descrição | Relacionamento | Restrições |
-|---|---|---|---|---|
-| `ip_cod` | `char(10)` | Código de identificação do procedimento no SIGTAP. | `procedimentos.proc_solic`, `procedimentos.proc_rea` | PK, UNIQUE, NOT NULL |
-| `ip_dscr` | `varchar(45)` | Descrição textual do procedimento. | | NOT NULL |
+| Atributo  | Tipo          | Descrição                                          | Relacionamento                                       | Restrições           |
+| --------- | ------------- | -------------------------------------------------- | ---------------------------------------------------- | -------------------- |
+| `ip_cod`  | `char(10)`    | Código de identificação do procedimento no SIGTAP. | `procedimentos.proc_solic`, `procedimentos.proc_rea` | PK, UNIQUE, NOT NULL |
+| `ip_dscr` | `varchar(45)` | Descrição textual do procedimento.                 |                                                      | NOT NULL             |
 
 
 # RELACIONAMENTOS
