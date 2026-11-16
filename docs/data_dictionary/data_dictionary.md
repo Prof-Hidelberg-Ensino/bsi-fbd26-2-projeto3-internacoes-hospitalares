@@ -9,29 +9,33 @@ As tabelas com prefixo `ref` (referência), são partes do banco de dados com da
 Os dados originais são organizados em colunas, a `seq_rd` é a ordenação dessas colunas, um artifício para comparar e evitar erros com as colunas manipuladas do nosso mundo e as originais. Conserva o número sequencial informado no arquivo em [docs/data_dictionary/source_mapping.md](docs/data_dictionary/source_mapping.md).
 
 # ENTIDADES MAPEADAS
-## ref_municipio
-> Referência: `br_municip.cnv`
-> Substitui: `MUNIC_RES`, `MUNIC_MOV`
+## `ref_municipio`
 
-> se `br_municip.cnv` for igual a `br_municgestor.cnv`, então municipio também substituirá `uf_zi`
-> `br_municgestor.cnv` é quase idêntico ao `br_municip.cnv`, cabe análise futura.
+Uma linha por município ou unidade equivalente. A referência é extraída dos KMLs de localidades do IBGE e os códigos DATASUS são conferidos com `br_municip.cnv`.
 
-> referênncia de detalhamento da tabela do IBGE: RELATORIO_DTB_BRASIL_MUNICIPIO.ods
+As colunas seguem a ordem de [ref_municipio.csv](../../staging/reference/ref_municipio.csv). A coluna `seq_rd` fica vazia porque os atributos vêm dos KMLs. Os tipos e as restrições seguem o SQL de referência, com latitude e longitude em graus decimais.
 
-| seq_rd | atributo                      | tipo          | descrição                                            | relacionamento                                                         | restrições            |
-| -----: | ----------------------------- | ------------- | ---------------------------------------------------- | ---------------------------------------------------------------------- | --------------------- |
-|        | `cod_municipio_datasus`       | `char(6)`     | Código do município, interpretado por br_municip.cnv | PK; Referenciado por `paciente.munic_res`, `estabelecimento.munic_mov` | NOT NULL; PRIMARY KEY |
-|        | `uf`                          | `char(2)`     | Unidade federativa do município                      |                                                                        | NOT NULL; UNIQUE      |
-|        | `nome_uf`                     | `varchar(19)` | Nome da unidade federativa do município              |                                                                        |                       |
-|        | `reg_geo_intermediaria`       | `char(4)`     | Região Geográfica Intermediária                      |                                                                        |                       |
-|        | `nome_reg_geo_intermediaria`  | `varchar(45)` | Nome Região Geográfica Intermediária                 |                                                                        |                       |
-|        | `reg_geo_imediata`            | char(6)       | Região Geográfica Imediata                           |                                                                        |                       |
-|        | `nome_reg_geo_imediata`       | varchar(45)   |                                                      |                                                                        |                       |
-|        | `municipio`                   | char(5)       |                                                      |                                                                        |                       |
-|        | `cod_municipio_completo_ibge` | char(7)       |                                                      |                                                                        |                       |
-|        | `nome_municipio`              | `varchar(45)` | Nome do município                                    |                                                                        |                       |
-
-
+| seq_rd | atributo | tipo | descrição | relacionamento | restrições |
+| ---: | --- | --- | --- | --- | --- |
+| | `cod_municipio_datasus` | `char(6)` | Seis primeiros dígitos do código completo do IBGE. | PK. Chave de referência para `paciente.munic_res` e `estabelecimento.munic_mov`. | NOT NULL, PRIMARY KEY |
+| | `cod_uf_ibge` | `char(2)` | Código IBGE da UF, correspondente aos dois primeiros dígitos do código completo. | | NOT NULL |
+| | `uf` | `char(2)` | Sigla da UF. | | NOT NULL |
+| | `nome_uf` | `varchar(19)` | Nome da UF. | | NOT NULL |
+| | `reg_geo_intermediaria` | `char(4)` | Código da Região Geográfica Intermediária. | | NOT NULL |
+| | `nome_reg_geo_intermediaria` | `varchar(45)` | Nome da Região Geográfica Intermediária. | | NOT NULL |
+| | `reg_geo_imediata` | `char(6)` | Código da Região Geográfica Imediata. | | NOT NULL |
+| | `nome_reg_geo_imediata` | `varchar(64)` | Nome da Região Geográfica Imediata. | | NOT NULL |
+| | `municipio` | `char(5)` | Cinco últimos dígitos do código completo do IBGE, incluindo o dígito verificador. | | NOT NULL |
+| | `cod_municipio_completo_ibge` | `char(7)` | Código completo do município no IBGE, com dígito verificador. | | NOT NULL, UNIQUE |
+| | `nome_municipio` | `varchar(45)` | Nome do município ou unidade equivalente. | | NOT NULL |
+| | `categoria_localidade_sede` | `varchar(45)` | Categoria da localidade principal, como Cidade. | | NOT NULL |
+| | `subcategoria_localidade_sede` | `varchar(20)` | Subcategoria da localidade principal, como Sede Municipal ou Capital Federal. | | Pode ficar vazia |
+| | `cod_localidade_sede` | `varchar(12)` | Código da localidade principal, igual ao código completo do município nesta extração. | | NOT NULL |
+| | `nome_localidade_sede` | `varchar(45)` | Nome da localidade principal, igual ao nome do município nesta extração. | | NOT NULL |
+| | `latitude_sede` | `decimal(6,4)` | Latitude da localidade principal em graus decimais, extraída do atributo do KML. | | NOT NULL, entre -90 e 90 |
+| | `longitude_sede` | `decimal(7,4)` | Longitude da localidade principal em graus decimais, extraída do atributo do KML. | | NOT NULL, entre -180 e 180 |
+| | `ano_referencia` | `year` | Ano de referência extraído do nome do arquivo KML. | | NOT NULL |
+| | `arquivo_fonte` | `varchar(255)` | Caminho do KML de origem relativo à pasta de entrada. | | NOT NULL |
 
 ## `gestor` 
 
@@ -106,7 +110,7 @@ Identificação, localização e natureza do estabelecimento.
 | 44 | `natureza` | `char(2)` | Natureza jurídica do hospital (com conteúdo até maio/12). Era utilizada a classificação de Regime e Natureza. |  |  |
 | 45 | `nat_jur` | `char(4)` | Natureza jurídica do Estabelecimento, conforme a Comissão Nacional de Classificação - CONCLA |  |  |
 | 46 | `gestao` | `char(1)` | Indica o tipo de gestão do hospital. |  |  |
-| 49 | `munic_mov` | `char(6)` | Município do Estabelecimento. | FK → `ref_municipio.id` | NOT NULL; FK; ON DELETE/UPDATE NO ACTION |
+| 49 | `munic_mov` | `char(6)` | Município do Estabelecimento. | FK → `ref_municipio.cod_municipio_datasus` | NOT NULL; FK; ON DELETE/UPDATE NO ACTION |
 | 75 | `cnes` | `char(7)` | Código CNES do hospital. | PK; Referenciado por `internacao.estabelecimento_cnes`, `uti.estabelecimento_cnes` | NOT NULL; PRIMARY KEY |
 | 76 | `cnpj_mant` | `char(14)` | CNPJ da mantenedora. |  |  |
 
@@ -118,7 +122,7 @@ Características declaradas do paciente na AIH.
 | ---: | --- | --- | --- | --- | --- |
 | | `id` | `int` | Identificador interno do registro de paciente. | PK; Referenciado por `internacao.paciente_id` | NOT NULL; PRIMARY KEY; sem AUTO_INCREMENT |
 | 8 | `cep` | `char(8)` | CEP do paciente. |  |  |
-| 9 | `munic_res` | `char(6)` | Município de Residência do Paciente | FK → `ref_municipio.id` | NOT NULL; FK; ON DELETE/UPDATE NO ACTION |
+| 9 | `munic_res` | `char(6)` | Município de Residência do Paciente | FK → `ref_municipio.cod_municipio_datasus` | NOT NULL; FK; ON DELETE/UPDATE NO ACTION |
 | 10 | `nasc` | `char(8)` | Data de nascimento do paciente (aaaammdd). |  |  |
 | 11 | `sexo` | `char(1)` | Sexo do paciente. |  |  |
 | 50 | `cod_idade` | `char(1)` | Unidade de medida da idade. |  |  |
@@ -257,8 +261,8 @@ Classifica a função do diagnóstico no contexto da internação, conforme o ca
 | `internacao` | `paciente_id` | `paciente` | `id` |
 | `internacao` | `estabelecimento_cnes` | `estabelecimento` | `cnes` |
 | `internacao` | `diagnostico_iddiagnostico` | `diagnostico` | `iddiagnostico` |
-| `estabelecimento` | `munic_mov` | `ref_municipio` | `id` |
-| `paciente` | `munic_res` | `ref_municipio` | `id` |
+| `estabelecimento` | `munic_mov` | `ref_municipio` | `cod_municipio_datasus` |
+| `paciente` | `munic_res` | `ref_municipio` | `cod_municipio_datasus` |
 | `uti` | `estabelecimento_cnes` | `estabelecimento` | `cnes` |
 | `procedimentos` | `internacao_id` | `internacao` | `id` |
 | `procedimentos` | `proc_solic` | `ref_procedimentos` | `ip_cod` |
