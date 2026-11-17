@@ -1,4 +1,5 @@
 .venv/
+staging/csv/
 .staging/*
 !.staging/metadata/
 !.staging/metadata/**
@@ -9,3 +10,4 @@
 .obsidian/
 .metadata/
 database/dbeaver_workspace
+docs/official_sources
