@@ -5,3 +5,4 @@
 !.staging/dbc/
 .staging/dbc/*
 !.staging/dbc/*.dbc
+.gitignore_paste
