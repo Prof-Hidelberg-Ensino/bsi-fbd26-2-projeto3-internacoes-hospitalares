@@ -1,1 +1,2 @@
 datasus-dbc
+mysql-connector-python
