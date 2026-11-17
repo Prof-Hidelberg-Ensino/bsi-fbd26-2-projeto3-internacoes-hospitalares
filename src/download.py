@@ -1,206 +1,133 @@
-# ================================================================================================
-# ================================================================================================
-# FALTA REFLETIR SOBRE TRATAMENTO DE DADOS E EXCEPTIONs
-# Queria utilizar hash/checksum para verificar integridade, mas não sei se tem boa compatibilidade com servidor
-# decidir como guardar no staging, vai ser raw e compressed? dentro vai ser dividido em pastas referentes ao ano, estado...?
-# ================================================================================================
-# ================================================================================================
+"""Baixa arquivos DBC do FTP do DATASUS e registra os metadados."""
 
-#  USA FTP PARA TRANSFERÊNCIAS DE ARQUIVOS
-
-# Exemplo de arquivo com informações completas: ftp://ftp.datasus.gov.br/dissemin/publicos/SIHSUS/200801_/Dados/RDAC2601.dbc
-# ACESSAR EM : https://datasus.saude.gov.br/transferencia-de-arquivos/
-
-# Biblioteca para realizar a conexão FTP com o servidor
-from ftplib import FTP
-# Biblioteca para lidar com loca de diretórios no computador
+import argparse
+import csv
+import hashlib
+import re
+from datetime import datetime
+from ftplib import FTP, all_errors
+from itertools import product
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
-# ================================================================================================
-# CONFIGURAÇÕES
-# ================================================================================================
-# Onde vai ser armazenado os arquivos compactados do projeto.
+
 DIRETORIO_ARMAZENAMENTO = Path("staging/dbc")
-
-def main():
-    # Permite que a conexão seja encerrada corretamente em caso de erro
-    global ftp, ftp_arquivos
-    with conectar_ftp() as ftp:
-        ftp_arquivos = set(ftp.nlst())
-        download()
-
-# ================================================================================================
-# CONECTA AO FTP DO DATASUS
-# ================================================================================================
+ARQUIVO_METADATA = Path("staging/metadata/download_manifest.csv")
 FTP_HOST = "ftp.datasus.gov.br"
 FTP_PATH = "/dissemin/publicos/SIHSUS/200801_/Dados/"
+TIPOS = ("RD", "SP")
+UF_TOTAL = (
+    "AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT",
+    "PA", "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO",
+)
+ANOS = ("25", "26")
+MESES = tuple(f"{mes:02d}" for mes in range(1, 13))
 
-def conectar_ftp():
-    ftp = FTP(FTP_HOST)
-    ftp.login() #acesso anonimo
-    ftp.cwd(FTP_PATH)
-    return ftp
 
-# ================================================================================================
-# ESCOPO: Depende da necessidade dos arquivos.
-# ================================================================================================
-# O tipo pode ser RD ou SP
-TIPO = ["RD"]
+def criar_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dbc-dir", type=Path, default=DIRETORIO_ARMAZENAMENTO, help="Pasta de destino dos DBCs")
+    parser.add_argument("--manifest", type=Path, default=ARQUIVO_METADATA, help="CSV de metadados dos downloads")
+    parser.add_argument("--ftp-host", default=FTP_HOST, help="Servidor FTP")
+    parser.add_argument("--ftp-path", default=FTP_PATH, help="Pasta de dados no FTP")
+    parser.add_argument("--types", default="RD", help="Tipos RD ou SP, separados por vírgula")
+    parser.add_argument("--ufs", default=",".join(UF_TOTAL), help="Siglas das UFs, separadas por vírgula")
+    parser.add_argument("--years", default=",".join(ANOS), help="Anos com 2 ou 4 dígitos, separados por vírgula")
+    parser.add_argument("--months", default=",".join(MESES), help="Meses de 01 a 12, separados por vírgula")
+    return parser
 
-# Todos os estados abrangidos pelo escopo do subtema
-UF_TOTAL = ["AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA","PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP","TO"]
 
-# Todos os anos da análise de dados
-ANOS = ["25","26"]
+def separar_lista(texto: str) -> tuple[str, ...]:
+    return tuple(dict.fromkeys(item.strip().upper() for item in texto.split(",")))
 
-# Todos os meses do ano
-MESES = ["01","02","03","04","05","06","07","08", "09", "10","11","12"]
 
-# PADRÃO DE ARQUIVOS:
-# RDAC2601
-# RD: dado reduzido, pode ser SP contendo dados de serviços hospitalares
-# AC: UF do estado, pode ser PB, PE, etc
-# 26: Ano
-# 01: mês
-
-def escopo_dados (TIPO, UF_TOTAL, ANOS, MESES):
-    escopo = [
-        [tipo,uf,ano,mes]
-        for tipo in TIPO
-        for uf in UF_TOTAL
-        for ano in ANOS
-        for mes in MESES
-        ]
-    return escopo
-
-def escopo_to_string (escopo):
-    escopo_nomes = [
-        f"{i[0]}{i[1]}{i[2]}{i[3]}.dbc"
-        for i in escopo
-    ]
-    return escopo_nomes
-
-# ================================================================================================
-# TRATAMENTO PRÉVIO DOS DADOS SELECIONADOS NO ESCOPO
-# ================================================================================================
-ESCOPO_MAX = escopo_to_string(escopo_dados(TIPO, UF_TOTAL, ANOS, MESES))
-def verificar_escopo():
-    elementos_ausentes = []
-    elementos_existentes = []
-    elementos_disponiveis = []
-    elementos_incompletos = []
-    for elemento in ESCOPO_MAX:
-        if elemento not in ftp_arquivos:
-            elementos_ausentes.append(elemento)
-            continue
-        caminho_local = obter_caminho(elemento)
-        if caminho_local.exists() and not tamanho_arquivo_igual(elemento):
-            elementos_incompletos.append(elemento)
-            continue
-        if caminho_local.exists():
-            elementos_existentes.append(elemento)
-            continue
-        elementos_disponiveis.append(elemento)
-    return {
-        "ausentes": elementos_ausentes,
-        "existentes": elementos_existentes,
-        "disponiveis": elementos_disponiveis,
-        "incompletos": elementos_incompletos
-    }
-
-# ================================================================================================
-# DOWNLOAD
-# ================================================================================================
-def download():
-    for elemento in verificar_escopo()["disponiveis"]:
-        caminho_local = obter_caminho(elemento, True)
-        while not tamanho_arquivo_igual(elemento): # Se tiver problema no FTP, vai gerar um loop infinito? Verificar.
-            print(f"Baixando: {elemento}")
-            # With garante que a operação seja encerrada mesmo se acontecer um erro. O habitual seria:
-            # arquivo = open("dados.txt", "wb")
-            # arquivo.write(...) # ocorre erro aqui
-            # arquivo.close() # então arquivo.close() não sera executado
-            with open(caminho_local, "wb") as arquivo:
-                ftp.retrbinary(
-                    f"RETR {elemento}",
-                    arquivo.write
-                        )
-        registrar_metadados(elemento)
-
-# ================================================================================================
-# VERIFICA SE O ARQUIVO FOI BAIXADO POR COMPLETO
-# ================================================================================================
-def tamanho_arquivo_igual(elemento):
-    caminho_local = obter_caminho(elemento)
-    if not caminho_local.exists():
-        return False
-
-    return caminho_local.stat().st_size == ftp.size(elemento)
-
-# ================================================================================================
-# OBTEM O CAMINHO LOCAL DO ELEMENTO E GARANTE QUE EXISTE, DO CONTRÁRIO, CRIA-SE
-# ================================================================================================
-def obter_caminho(elemento, criar_caminho=False):
-    caminho_local = DIRETORIO_ARMAZENAMENTO / elemento
-
-    if criar_caminho == True:
-        caminho_local.parent.mkdir(
-            parents=True,
-            exist_ok=True
-        )
-
-    return caminho_local
-
-# ================================================================================================
-# METADADOS
-# ================================================================================================
-import csv
-from datetime import datetime
-
-ARQUIVO_METADATA = Path("staging/metadata/download_manifest.csv")
-
-def registrar_metadados(elemento):
-    caminho = obter_caminho(elemento)
-
-    if not ARQUIVO_METADATA.exists():
-        ARQUIVO_METADATA.parent.mkdir(
-            parents=True,
-            exist_ok=True
-        )
-        with open(ARQUIVO_METADATA,"a",newline="",encoding="utf-8") as arquivo:
-            csv.writer(arquivo).writerow([
-                "nome_arquivo",
-                "tipo",
-                "uf",
-                "ano_competencia",
-                "mes_competencia",
-                "data_carga",
-                "tamanho_bytes",
-                "sha256",
-                "path"
-            ])
-    with open(ARQUIVO_METADATA,"a",newline="",encoding="utf-8") as arquivo:
-        csv.writer(arquivo).writerow([
-            elemento, # todo o nome
-            elemento[0:2], # tipo
-            elemento[2:4], # uf
-            elemento[4:6], # ano competencia
-            elemento[6:8], # mes competencia
-            datetime.now().isoformat(timespec="seconds"), # data e hora atual do fim do download(), com precisão em segundos
-            caminho.stat().st_size,
-            calcular_hash(caminho),
-            caminho
-            ])
-
-import hashlib
-def calcular_hash(caminho): # o hash é um cálculo de todos os bytes do arquivo, determinando todo o conteúdo resumido em 64 caracteres hexadecimais, serve para comparar integridade, pois se 1 bit estiver diferente, todo o hash será diferente
+def calcular_hash(caminho: Path) -> str:
     sha256 = hashlib.sha256()
-
-    with open(caminho, "rb") as arquivo:
+    with caminho.open("rb") as arquivo:
         for bloco in iter(lambda: arquivo.read(8192), b""):
             sha256.update(bloco)
-
     return sha256.hexdigest()
 
-# ================================================================================================
-main()
+
+def registrar_metadados(manifesto: Path, caminho: Path) -> None:
+    manifesto.parent.mkdir(parents=True, exist_ok=True)
+    precisa_cabecalho = not manifesto.exists() or manifesto.stat().st_size == 0
+    nome = caminho.name
+    with manifesto.open("a", newline="", encoding="utf-8") as arquivo:
+        escritor = csv.writer(arquivo)
+        if precisa_cabecalho:
+            escritor.writerow([
+                "nome_arquivo", "tipo", "uf", "ano_competencia", "mes_competencia",
+                "data_carga", "tamanho_bytes", "sha256", "path",
+            ])
+        escritor.writerow([
+            nome, nome[:2], nome[2:4], nome[4:6], nome[6:8],
+            datetime.now().isoformat(timespec="seconds"),
+            caminho.stat().st_size, calcular_hash(caminho), caminho,
+        ])
+
+
+def baixar_arquivo(ftp: FTP, destino: Path, tamanho: int | None) -> None:
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=destino.parent, suffix=".part", delete=False) as arquivo:
+        temporario = Path(arquivo.name)
+        try:
+            ftp.retrbinary(f"RETR {destino.name}", arquivo.write)
+            arquivo.close()
+            if tamanho is not None and temporario.stat().st_size != tamanho:
+                raise OSError(f"Download incompleto de {destino.name}.")
+            temporario.replace(destino)
+        finally:
+            arquivo.close()
+            temporario.unlink(missing_ok=True)
+
+
+def main() -> int:
+    parser = criar_parser()
+    args = parser.parse_args()
+    tipos = separar_lista(args.types)
+    ufs = separar_lista(args.ufs)
+    anos = separar_lista(args.years)
+    meses = separar_lista(args.months)
+    if not set(tipos).issubset(TIPOS):
+        parser.error("--types aceita RD e SP.")
+    if not set(ufs).issubset(UF_TOTAL):
+        parser.error("--ufs precisa conter siglas válidas de UFs.")
+    if not all(re.fullmatch(r"(?:[0-9]{2}|[0-9]{4})", ano) for ano in anos):
+        parser.error("--years aceita anos com 2 ou 4 dígitos.")
+    if not set(meses).issubset(MESES):
+        parser.error("--months aceita meses de 01 a 12.")
+    anos = tuple(dict.fromkeys(ano[-2:] for ano in anos))
+
+    baixados = existentes = ausentes = 0
+    try:
+        print(f"Conectando ao FTP {args.ftp_host}…")
+        with FTP(args.ftp_host, timeout=60) as ftp:
+            ftp.login()
+            ftp.cwd(args.ftp_path)
+            disponiveis = set(ftp.nlst())
+            ftp.voidcmd("TYPE I")
+            for tipo, uf, ano, mes in product(tipos, ufs, anos, meses):
+                nome = f"{tipo}{uf}{ano}{mes}.dbc"
+                if nome not in disponiveis:
+                    ausentes += 1
+                    continue
+                destino = args.dbc_dir / nome
+                tamanho = ftp.size(nome)
+                if destino.is_file() and destino.stat().st_size == tamanho:
+                    existentes += 1
+                    continue
+                print(f"Baixando {nome}…")
+                baixar_arquivo(ftp, destino, tamanho)
+                registrar_metadados(args.manifest, destino)
+                baixados += 1
+    except all_errors as erro:
+        print(f"[ERRO] Download interrompido. {erro}")
+        return 1
+
+    print(f"{baixados} arquivo(s) baixado(s), {existentes} já existente(s) e {ausentes} ausente(s) no FTP.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
