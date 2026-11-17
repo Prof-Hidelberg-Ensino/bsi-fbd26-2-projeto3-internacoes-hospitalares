@@ -1,217 +1,184 @@
-Requisitos do Banco de Dados — Fluxo de Deslocamento Hospitalar
+## 1. Objetivo
 
-Objetivo
+Este documento especifica os requisitos do banco de dados relacional desenvolvido a partir dos dados de internações hospitalares do **Sistema de Informações Hospitalares do SUS (SIH/SUS)**, disponibilizados pelo **DATASUS**.
 
-O banco de dados deverá apoiar a análise do fluxo de pacientes entre municípios, permitindo identificar polos e hubs hospitalares, padrões territoriais de deslocamento, motivações clínicas, diferenças nos desfechos e tendências ao longo do tempo.
+O banco deverá permitir o armazenamento, organização, relacionamento e consulta dos dados necessários à análise do subtema:
 
-Requisitos funcionais
+> **Fluxo de deslocamento hospitalar entre municípios.**
+> - O foco analítico consiste em identificar internações realizadas fora do município de residência e analisar seus padrões territoriais, temporais e clínicos.
 
-RF01 — Identificação da origem e do destino
+---
 
-O sistema deverá identificar o município de residência do paciente e o município onde ocorreu o atendimento ou a internação hospitalar.
+## 2. Requisitos de Dados
 
-RF02 — Classificação do atendimento
+### RD01: Preservação dos dados originais
+- Os arquivos `.dbc` obtidos do DATASUS devem ser armazenados sem modificação na área de `STAGING`.
+- **Objetivo:** preservar a fonte original dos dados e possibilitar reprocessamento.
 
-O sistema deverá classificar cada atendimento como:
+### RD02: Identificação do arquivo de origem
+Cada carga realizada no banco deverá possuir metadados suficientes para identificar seu arquivo de origem.
+Devem ser registrados, quando aplicáveis:
+- nome do arquivo
+- tipo do arquivo
+- UF
+- competência
+- data da carga
+- tamanho do arquivo
+- identificador da carga
+- hash do arquivo
 
-realizado no próprio município de residência;
 
-realizado em outro município;
+### RD03: Tabelas de domínio
+Campos codificados deverão, quando existir documentação de referência disponível, possuir associação com tabelas de domínio.
 
-sem informação suficiente para classificação.
+Exemplos:
+- raça/cor
+- município
+- diagnóstico
+- procedimento
+- caráter da internação
+- motivo de saída
+- ocupação
+- estabelecimento
 
-RF03 — Cálculo do fluxo de pacientes
+### RD04: Valores ausentes
+Campos vazios, desconhecidos ou não documentados não deverão receber valores inferidos arbitrariamente.
 
-O sistema deverá calcular a quantidade de pacientes deslocados entre cada município de origem e município de destino.
+O banco deverá permitir distingui-los de valores efetivamente conhecidos.
 
-RF04 — Identificação de polos hospitalares
+## 3. Requisitos Funcionais
+### RF01: Carga dos dados
+O processo de carga deverá permitir inserir no banco os registros provenientes dos arquivos RD selecionados para o projeto.
 
-O sistema deverá identificar e classificar os municípios que recebem o maior número e a maior proporção de pacientes provenientes de outros municípios.
+### RF02: Reexecução da carga
+O mesmo processo de ETL deverá poder ser executado novamente sem gerar duplicações indevidas ou perda de consistência.
 
-RF05 — Identificação de hubs regionais
+### RF03: Rastreabilidade da internação
+O banco deverá permitir identificar a origem de um registro carregado, incluindo a carga e o arquivo dos quais ele foi obtido.
 
-O sistema deverá identificar municípios que concentram atendimentos provenientes de vários municípios, permitindo analisar a existência de hubs hospitalares regionais.
 
-RF06 — Análise da dependência municipal
+### RF04: Identificação de deslocamento
+O banco deverá permitir distinguir:
 
-O sistema deverá calcular a proporção de moradores de cada município que precisaram receber atendimento hospitalar fora do município de residência.
+- internações realizadas no próprio município de residência
+- internações realizadas em município diferente do município de residência
 
-RF07 — Análise do porte dos municípios
+### RF05: Fluxo origem-destino
+O banco deverá permitir consultar a quantidade de internações para cada combinação entre:
+- município de residência
+- município de internação
 
-O sistema deverá permitir comparar os fluxos de deslocamento de acordo com o porte populacional dos municípios de origem e destino.
+### RF06: Municípios receptores
+O banco deverá permitir identificar e ordenar municípios de acordo com a quantidade de internações de residentes provenientes de outros municípios.
 
-RF08 — Classificação por porte populacional
+### RF07: Municípios de origem
+O banco deverá permitir identificar quais municípios apresentam maior quantidade de internações de seus residentes realizadas fora do próprio município.
 
-O sistema deverá classificar os municípios em faixas de porte populacional, como pequeno, médio ou grande, conforme os critérios definidos pela pesquisa.
+### RF08: Hubs hospitalares
+O banco deverá permitir identificar municípios que recebem internações provenientes de diversos municípios de origem.
 
-RF09 — Análise de proximidade territorial
+A análise poderá utilizar indicadores como:
+- quantidade de internações externas recebidas
+- quantidade de municípios de origem distintos
+- participação das internações externas no total de internações realizadas no município
 
-O sistema deverá permitir analisar se os deslocamentos ocorrem entre municípios vizinhos ou entre municípios territorialmente mais distantes.
 
-RF10 — Registro da distância do deslocamento
+### RF09: Diagnóstico e deslocamento
+O banco deverá permitir relacionar os diagnósticos das internações aos fluxos entre municípios.
 
-O sistema deverá armazenar ou calcular a distância aproximada entre o município de residência e o município do atendimento.
+Deverá ser possível identificar quais diagnósticos apresentam maior ocorrência entre internações realizadas fora do município de residência.
 
-RF11 — Identificação da motivação clínica
+### RF10: Permanência hospitalar
+O banco deverá permitir comparar o tempo de permanência entre:
+- internações locais
+- internações com deslocamento intermunicipal
 
-O sistema deverá relacionar cada deslocamento ao diagnóstico principal do atendimento, representado pelo respectivo código CID-10.
 
-RF12 — Agrupamento de diagnósticos
+### RF11: Mortalidade hospitalar
+O banco deverá permitir comparar a ocorrência de óbitos hospitalares entre:
+- internações locais
+- internações com deslocamento intermunicipal
 
-O sistema deverá permitir agrupar os diagnósticos por código, categoria e capítulo da CID-10.
+### RF12: Análise territorial
+O banco deverá permitir agregar os fluxos hospitalares por diferentes níveis territoriais disponíveis no modelo, como:
 
-RF13 — Diagnósticos associados ao deslocamento
+- município
+- Unidade Federativa
+- região
 
-O sistema deverá identificar os diagnósticos e grupos da CID-10 que apresentam maior quantidade ou proporção de atendimentos realizados fora do município de residência.
+### RF13: Análise temporal
+O banco deverá permitir analisar a evolução do fluxo de internações ao longo das competências.
 
-RF14 — Comparação do tempo de permanência
+Deverão ser possíveis análises de:
+- crescimento
+- redução
+- estabilidade
+- sazonalidade
 
-O sistema deverá calcular e comparar o tempo médio e mediano de permanência hospitalar entre pacientes deslocados e pacientes atendidos no próprio município.
+### RF14: Consulta por estabelecimento
+O banco deverá permitir consultar os estabelecimentos associados às internações e aos fluxos intermunicipais.
 
-RF15 — Comparação da taxa de óbito
+### RF15: Consulta por AIH
+O banco deverá permitir relacionar as informações referentes à AIH às respectivas internações conforme os identificadores disponíveis na fonte.
 
-O sistema deverá calcular e comparar a taxa de óbito entre pacientes deslocados e pacientes atendidos no município de residência.
+## 4. Perguntas de Negócio
 
-RF16 — Análise estatística dos desfechos
+O modelo deverá fornecer dados suficientes para responder, por meio de consultas SQL, às seguintes perguntas:
 
-O sistema deverá fornecer os dados necessários para verificar se as diferenças de tempo de permanência e taxa de óbito entre os grupos são estatisticamente significativas.
+1. Quais municípios recebem o maior número de internações de pessoas residentes em outros municípios?
+2. Quais municípios mais encaminham seus residentes para internações fora de seu território?
+3. Quais são os principais fluxos entre municípios de origem e destino?
+4. Existem municípios que funcionam como polos ou hubs hospitalares regionais?
+5. Quais diagnósticos aparecem com maior frequência nas internações que envolvem deslocamento?
+6. Internações realizadas fora do município de residência apresentam diferença no tempo médio de permanência?
+7. Internações realizadas fora do município de residência apresentam diferença na mortalidade hospitalar?
+8. Como os padrões de deslocamento variam entre estados e regiões?
+9. Como os fluxos hospitalares variam ao longo do tempo?
+10. Existem períodos do ano com aumento significativo dos deslocamentos hospitalares?
+11. Quais estabelecimentos recebem maior quantidade de internações provenientes de outros municípios?
+12. De quantos municípios diferentes são provenientes as internações recebidas pelos principais municípios de destino?
 
-RF17 — Análise temporal dos deslocamentos
+---
 
-O sistema deverá permitir consultar a evolução dos fluxos hospitalares por mês, trimestre, semestre e ano.
+## 5. Regras de Negócio
+### RN01: Internação local
+Uma internação será classificada como **local** quando o município de residência e o município de internação forem iguais.
 
-RF18 — Identificação de tendências
+### RN02: Deslocamento intermunicipal
+Uma internação será classificada como **deslocamento intermunicipal** quando:
+  - `município de residência ≠ município de internação`
 
-O sistema deverá permitir classificar a evolução do fluxo hospitalar como crescente, decrescente ou estável durante o período analisado.
+### RN03: Município de origem
+Para análises de deslocamento, o município de residência será considerado o **município de origem**.
 
-RF19 — Identificação de sazonalidade
+### RN04: Município de destino
+Para análises de deslocamento, o município onde ocorreu a internação será considerado o **município de destino**.
 
-O sistema deverá permitir identificar períodos do ano nos quais determinados fluxos ou diagnósticos apresentam aumento recorrente.
+### RN05: Dados desconhecidos
+Registros sem município de residência ou município de internação válido não deverão ser classificados automaticamente como deslocamento ou internação local.
 
-RF20 — Aplicação de filtros
+### RN06: Código original
+Os códigos fornecidos pelo DATASUS deverão ser preservados mesmo quando existir uma tabela de domínio contendo sua descrição.
 
-O sistema deverá permitir filtrar as análises por período, município de origem, município de destino, sexo, faixa etária, diagnóstico CID-10 e desfecho do atendimento.
+---
 
-RF21 — Geração de indicadores
+## 7. Requisitos Não Funcionais
 
-O sistema deverá gerar indicadores sobre volume de deslocamentos, municípios atendidos, municípios de destino, tempo de permanência, taxa de óbito e diagnósticos predominantes.
+### RNF01: Proveniência
+Os dados armazenados deverão possuir informações suficientes para rastrear sua origem até o processo de carga e o arquivo correspondente.
 
-RF22 — Consulta das rotas mais frequentes
+### RNF02: Repetibilidade
+O pipeline de aquisição e carga deverá permitir sua execução múltiplas vezes de maneira controlada.
 
-O sistema deverá apresentar os pares de municípios de origem e destino com maior fluxo de pacientes.
+### RNF03: Idempotência da carga
+A reexecução da carga de um arquivo já processado não deverá gerar duplicações indevidas no banco normalizado.
 
-RF23 — Geração de rankings
+### RNF04: SGBD
+O projeto físico deverá ser compatível com **MySQL**.
 
-O sistema deverá gerar rankings dos principais municípios receptores, principais municípios emissores e principais diagnósticos associados ao deslocamento.
+### RNF05: Consistência de tipos
+Os tipos definidos no modelo físico deverão ser compatíveis com o domínio real dos dados e não apenas com sua representação textual no arquivo de origem.
 
-RF24 — Exportação dos resultados
-
-O sistema deverá permitir a exportação dos resultados das consultas e dos indicadores em formato CSV ou equivalente.
-
-Requisitos não funcionais
-
-RNF01 — Integridade dos dados
-
-O banco de dados deverá garantir a consistência dos relacionamentos entre atendimentos, municípios, diagnósticos, internações e desfechos.
-
-RNF02 — Identificação padronizada dos municípios
-
-Os municípios deverão ser identificados preferencialmente pelo código oficial do IBGE, evitando ambiguidades provocadas por nomes iguais ou grafias diferentes.
-
-RNF03 — Padronização dos diagnósticos
-
-Os diagnósticos deverão utilizar códigos válidos e padronizados conforme a classificação CID-10.
-
-RNF04 — Qualidade dos dados
-
-O sistema deverá identificar registros incompletos, duplicados, inválidos ou inconsistentes antes da realização das análises.
-
-RNF05 — Tratamento de dados ausentes
-
-Os valores ausentes deverão ser identificados e tratados sem serem automaticamente interpretados como zero ou ausência de deslocamento.
-
-RNF06 — Desempenho
-
-As consultas analíticas mais frequentes deverão ser executadas em tempo aceitável, mesmo diante de grandes volumes de registros hospitalares.
-
-RNF07 — Indexação
-
-O banco de dados deverá utilizar índices nos campos mais consultados, especialmente município de origem, município de destino, data do atendimento, CID-10 e desfecho.
-
-RNF08 — Escalabilidade
-
-A estrutura deverá permitir a inclusão de novos períodos, municípios e registros hospitalares sem exigir a reformulação completa do banco de dados.
-
-RNF09 — Segurança
-
-O acesso ao banco de dados deverá ser controlado por autenticação e diferentes níveis de permissão.
-
-RNF10 — Privacidade
-
-Os dados pessoais e de saúde deverão ser anonimizados ou pseudonimizados, evitando a identificação direta dos pacientes.
-
-RNF11 — Conformidade legal
-
-O tratamento dos dados deverá respeitar a Lei Geral de Proteção de Dados Pessoais (LGPD), considerando que informações de saúde são dados pessoais sensíveis.
-
-RNF12 — Rastreabilidade
-
-O sistema deverá registrar a origem dos dados, o período de referência e as transformações realizadas durante a importação e o tratamento.
-
-RNF13 — Reprodutibilidade
-
-As consultas e os critérios utilizados para gerar indicadores deverão ser documentados, permitindo que as análises sejam repetidas.
-
-RNF14 — Compatibilidade
-
-O banco de dados deverá permitir integração com ferramentas de análise estatística e visualização, como Python, R, Power BI ou equivalentes.
-
-RNF15 — Manutenibilidade
-
-A estrutura do banco, suas tabelas, seus atributos, suas restrições e seus relacionamentos deverão possuir documentação clara e nomenclatura padronizada.
-
-RNF16 — Backup e recuperação
-
-O sistema deverá permitir a realização periódica de backups e a recuperação dos dados em caso de falha.
-
-RNF17 — Precisão temporal
-
-As datas de admissão, alta e óbito deverão utilizar formato padronizado, possibilitando calcular corretamente o tempo de permanência e as tendências temporais.
-
-RNF18 — Auditabilidade
-
-As alterações realizadas nos dados utilizados pela pesquisa deverão ser registradas, contendo, quando aplicável, a data, o responsável e o tipo de modificação.
-
-Relação entre perguntas de pesquisa e requisitos
-
-Pergunta de pesquisa
-
-Requisitos relacionados
-
-Quais municípios concentram pacientes vindos de fora?
-
-RF01 a RF04, RF21 e RF23
-
-Existem hubs que atendem uma região inteira?
-
-RF03, RF05, RF06 e RF22
-
-Qual é a dinâmica territorial dos deslocamentos?
-
-RF07 a RF10
-
-Quais diagnósticos motivam os deslocamentos?
-
-RF11 a RF13
-
-Qual é o impacto no tempo de permanência e nos óbitos?
-
-RF14 a RF16
-
-Como o fluxo evoluiu ao longo do tempo?
-
-RF17 a RF19
-
-Observação metodológica
-
-O banco de dados poderá demonstrar quais diagnósticos estão mais associados ao deslocamento hospitalar. Entretanto, essa associação, isoladamente, não comprova a ausência de especialidades no município de origem. Para sustentar essa conclusão, será necessário combinar os dados de internação com informações sobre estabelecimentos, leitos, profissionais e serviços de saúde disponíveis em cada município.
+### RNF06: Tratamento de códigos desconhecidos
+A existência de um código sem correspondência na tabela de referência não deverá provocar perda do registro original.
+A inconsistência deverá permanecer identificável para posterior análise.
