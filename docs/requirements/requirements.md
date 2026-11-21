@@ -42,9 +42,7 @@ Exemplos:
 - estabelecimento
 
 ### RD04: Valores ausentes
-Campos vazios, desconhecidos ou não documentados não deverão receber valores inferidos arbitrariamente.
-
-O banco deverá permitir distingui-los de valores efetivamente conhecidos.
+Campos vazios, desconhecidos ou não documentados não deverão receber valores inferidos arbitrariamente. O banco deverá permitir distingui-los de valores efetivamente conhecidos.
 
 ## 3. Requisitos Funcionais
 ### RF01: Carga dos dados
