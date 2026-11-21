@@ -1,16 +1,33 @@
-CREATE DATABASE IF NOT EXISTS sihsus_staging
+-- Camada de entrada do SIH/SUS. Execute este DDL antes da carga dos CSVs.
+-- As tabelas InnoDB permitem confirmar ou reverter um arquivo inteiro por vez. InnoDB permite que, se caso o arquivo tenha sido colocado apenas pela metade, no final do processo ele refaz tudo ou deixa o arquivo inteiro sem ser colocado, garantindo não possuir dados de uma planilha .csv pela metade
+CREATE DATABASE IF NOT EXISTS sihsus_staging -- Criação do banco de dados sihsus_staging
     DEFAULT CHARACTER SET utf8mb4
     COLLATE utf8mb4_bin;
 
-USE sihsus_staging;
+USE sihsus_staging; -- seleciona o sihsus_staging para realizar as futuras alterações
 
+-- Uma linha identifica a carga de um arquivo RD. A presença indica carga concluída.
 CREATE TABLE IF NOT EXISTS stg_arquivos (
-    arquivo_origem CHAR(8) NOT NULL PRIMARY KEY,
-    total_linhas   INT UNSIGNED NOT NULL DEFAULT 0,
-    carregado_em   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    arquivo_origem CHAR(8) NOT NULL PRIMARY KEY, -- Nome do arquivo
+    total_linhas   INT UNSIGNED NOT NULL DEFAULT 0, -- Quantidade de linhas/internações
+    carregado_em   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, -- Data que o arquivo foi carregado em sihsus_staging
+    nome_csv       VARCHAR(12) NULL COMMENT 'Nome com extensão do CSV importado.',
+    tipo           CHAR(2) NULL COMMENT 'Tipo DATASUS extraído do nome do arquivo.',
+    uf             CHAR(2) NULL COMMENT 'UF do arquivo, extraída do nome.',
+    ano_arquivo    SMALLINT UNSIGNED NULL,
+    mes_arquivo    TINYINT UNSIGNED NULL,
+    tamanho_csv    BIGINT UNSIGNED NULL COMMENT 'Tamanho do CSV em bytes.',
+    sha256_csv     CHAR(64) NULL COMMENT 'SHA-256 hexadecimal dos bytes do CSV.',
+    CONSTRAINT ck_stg_arquivos_metadados_periodo CHECK (
+        (ano_arquivo IS NULL AND mes_arquivo IS NULL) OR
+        (ano_arquivo IS NOT NULL AND mes_arquivo IS NOT NULL AND
+         ano_arquivo BETWEEN 2000 AND 2099 AND mes_arquivo BETWEEN 1 AND 12)
+    ),
+    CONSTRAINT ck_stg_arquivos_metadados_tipo CHECK (tipo IS NULL OR tipo = 'RD')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
-
+-- Os campos RD selecionados ficam em texto e na ordem da origem. Códigos, zeros à esquerda e
+-- células vazias são preservados para a normalização e a auditoria.
 CREATE TABLE IF NOT EXISTS stg_rd (
     `UF_ZI`        VARCHAR(6)   NOT NULL,
     `ANO_CMPT`     VARCHAR(4)   NOT NULL,
@@ -23,14 +40,8 @@ CREATE TABLE IF NOT EXISTS stg_rd (
     `MUNIC_RES`    VARCHAR(6)   NOT NULL,
     `NASC`         VARCHAR(8)   NOT NULL,
     `SEXO`         VARCHAR(1)   NOT NULL,
-    `UTI_MES_IN`   VARCHAR(2)   NOT NULL,
-    `UTI_MES_AN`   VARCHAR(2)   NOT NULL,
-    `UTI_MES_AL`   VARCHAR(2)   NOT NULL,
     `UTI_MES_TO`   VARCHAR(3)   NOT NULL,
     `MARCA_UTI`    VARCHAR(2)   NOT NULL,
-    `UTI_INT_IN`   VARCHAR(2)   NOT NULL,
-    `UTI_INT_AN`   VARCHAR(2)   NOT NULL,
-    `UTI_INT_AL`   VARCHAR(2)   NOT NULL,
     `UTI_INT_TO`   VARCHAR(3)   NOT NULL,
     `DIAR_ACOM`    VARCHAR(3)   NOT NULL,
     `QT_DIARIAS`   VARCHAR(3)   NOT NULL,
@@ -38,27 +49,16 @@ CREATE TABLE IF NOT EXISTS stg_rd (
     `PROC_REA`     VARCHAR(10)  NOT NULL,
     `VAL_SH`       VARCHAR(13)  NOT NULL,
     `VAL_SP`       VARCHAR(13)  NOT NULL,
-    `VAL_SADT`     VARCHAR(13)  NOT NULL,
-    `VAL_RN`       VARCHAR(13)  NOT NULL,
-    `VAL_ACOMP`    VARCHAR(13)  NOT NULL,
-    `VAL_ORTP`     VARCHAR(13)  NOT NULL,
-    `VAL_SANGUE`   VARCHAR(13)  NOT NULL,
-    `VAL_SADTSR`   VARCHAR(11)  NOT NULL,
-    `VAL_TRANSP`   VARCHAR(13)  NOT NULL,
-    `VAL_OBSANG`   VARCHAR(11)  NOT NULL,
-    `VAL_PED1AC`   VARCHAR(11)  NOT NULL,
     `VAL_TOT`      VARCHAR(14)  NOT NULL,
     `VAL_UTI`      VARCHAR(8)   NOT NULL,
     `US_TOT`       VARCHAR(10)  NOT NULL,
     `DT_INTER`     VARCHAR(8)   NOT NULL,
     `DT_SAIDA`     VARCHAR(8)   NOT NULL,
     `DIAG_PRINC`   VARCHAR(4)   NOT NULL,
-    `DIAG_SECUN`   VARCHAR(4)   NOT NULL,
     `COBRANCA`     VARCHAR(2)   NOT NULL,
     `NATUREZA`     VARCHAR(2)   NOT NULL,
     `NAT_JUR`      VARCHAR(4)   NOT NULL,
     `GESTAO`       VARCHAR(1)   NOT NULL,
-    `RUBRICA`      VARCHAR(5)   NOT NULL,
     `IND_VDRL`     VARCHAR(1)   NOT NULL,
     `MUNIC_MOV`    VARCHAR(6)   NOT NULL,
     `COD_IDADE`    VARCHAR(1)   NOT NULL,
@@ -66,10 +66,7 @@ CREATE TABLE IF NOT EXISTS stg_rd (
     `DIAS_PERM`    VARCHAR(5)   NOT NULL,
     `MORTE`        VARCHAR(1)   NOT NULL,
     `NACIONAL`     VARCHAR(3)   NOT NULL,
-    `NUM_PROC`     VARCHAR(4)   NOT NULL,
     `CAR_INT`      VARCHAR(2)   NOT NULL,
-    `TOT_PT_SP`    VARCHAR(6)   NOT NULL,
-    `CPF_AUT`      VARCHAR(11)  NOT NULL,
     `HOMONIMO`     VARCHAR(1)   NOT NULL,
     `NUM_FILHOS`   VARCHAR(2)   NOT NULL,
     `INSTRU`       VARCHAR(1)   NOT NULL,
@@ -97,8 +94,6 @@ CREATE TABLE IF NOT EXISTS stg_rd (
     `REGCT`        VARCHAR(4)   NOT NULL,
     `RACA_COR`     VARCHAR(2)   NOT NULL,
     `ETNIA`        VARCHAR(4)   NOT NULL,
-    `SEQUENCIA`    VARCHAR(9)   NOT NULL,
-    `REMESSA`      VARCHAR(21)  NOT NULL,
     `AUD_JUST`     VARCHAR(50)  NOT NULL,
     `SIS_JUST`     VARCHAR(50)  NOT NULL,
     `VAL_SH_FED`   VARCHAR(10)  NOT NULL,
@@ -126,6 +121,7 @@ CREATE TABLE IF NOT EXISTS stg_rd (
     `TPDISEC8`     VARCHAR(1)   NOT NULL,
     `TPDISEC9`     VARCHAR(1)   NOT NULL,
     `FONTE_ORC`    VARCHAR(2)   NULL,
+    -- A chave de origem combina o nome sem extensão e a posição no CSV de dados.
     stg_id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     arquivo_origem CHAR(8) NOT NULL,
     linha_origem   INT UNSIGNED NOT NULL,

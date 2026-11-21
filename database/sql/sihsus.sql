@@ -1,7 +1,10 @@
+-- Modelo analítico do SIH/SUS para MySQL 8.0.19+. Execute depois do DDL de staging.
+-- A ordem das tabelas respeita as dependências de chaves estrangeiras.
 CREATE SCHEMA IF NOT EXISTS sihsus
     DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
 USE sihsus;
 
+-- Referência do IBGE com a chave DATASUS do RD, sem o dígito verificador.
 CREATE TABLE IF NOT EXISTS ref_municipio (
     cod_municipio_datasus CHAR(6) NOT NULL COMMENT 'Código de MUNIC_RES e MUNIC_MOV, sem dígito verificador.',
     cod_uf_ibge CHAR(2) NOT NULL COMMENT 'CD_UF do KML.',
@@ -38,6 +41,31 @@ CREATE TABLE IF NOT EXISTS ref_municipio (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
   COMMENT='Referência IBGE/DATASUS. UF e regiões mantêm código e nome para consultas geográficas.';
 
+-- Estimativa de 1º de julho de cada ano, identificada pelo código IBGE completo.
+-- Atualize a referência geográfica antes de incluir estimativas de novos municípios.
+CREATE TABLE IF NOT EXISTS ref_populacao_municipio (
+    codigo_ibge CHAR(7) NOT NULL,
+    ano SMALLINT UNSIGNED NOT NULL,
+    populacao INT UNSIGNED NOT NULL COMMENT 'Número estimado de residentes.',
+    arquivo_fonte VARCHAR(255) NOT NULL COMMENT 'Nome da publicação oficial de origem.',
+    PRIMARY KEY (codigo_ibge, ano),
+    KEY idx_ref_populacao_ano (ano),
+    CONSTRAINT fk_ref_populacao_municipio FOREIGN KEY (codigo_ibge)
+        REFERENCES ref_municipio (cod_municipio_completo_ibge),
+    CONSTRAINT ck_ref_populacao_valores CHECK (ano BETWEEN 1900 AND 2155 AND populacao > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- Catálogos do TAB_SIH para códigos descritivos preservados nas tabelas do RD.
+-- As consultas podem fazer LEFT JOIN por campo e código e conservar não catalogados.
+CREATE TABLE IF NOT EXISTS ref_dominio_rd (
+    campo VARCHAR(12) NOT NULL,
+    codigo VARCHAR(10) NOT NULL,
+    descricao VARCHAR(150) NULL COMMENT 'NULL quando o catálogo contém apenas o código.',
+    arquivo_fonte VARCHAR(80) NOT NULL,
+    PRIMARY KEY (campo, codigo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- Competência é o mês de processamento da AIH.
 CREATE TABLE IF NOT EXISTS competencia (
     ano_cmpt CHAR(4) NOT NULL,
     mes_cmpt CHAR(2) NOT NULL,
@@ -47,6 +75,7 @@ CREATE TABLE IF NOT EXISTS competencia (
         CHECK (mes_cmpt IN ('01','02','03','04','05','06','07','08','09','10','11','12'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
+-- Catálogo de CID-10 do TAB_SIH, compartilhado pelas colunas de CID e pelos diagnósticos.
 CREATE TABLE IF NOT EXISTS ref_cid (
     cd_cod CHAR(4) NOT NULL COMMENT 'Código do catálogo S_CID.DBF.',
     opc CHAR(1) NULL,
@@ -60,6 +89,7 @@ CREATE TABLE IF NOT EXISTS ref_cid (
     PRIMARY KEY (cd_cod)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
+-- Catálogo TAB_SIH de procedimentos solicitados e realizados.
 CREATE TABLE IF NOT EXISTS ref_procedimentos (
     ip_cod CHAR(10) NOT NULL,
     ip_dscr VARCHAR(150) NOT NULL,
@@ -95,6 +125,7 @@ CREATE TABLE IF NOT EXISTS estabelecimento (
     CONSTRAINT ck_estabelecimento_munic_mov CHECK (munic_mov = munic_mov_rd)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
+-- Um perfil demográfico por ocorrência RD. A PK é gerada a partir do stg_id.
 CREATE TABLE IF NOT EXISTS paciente (
     id_paciente BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     cep CHAR(8) NULL,
@@ -121,6 +152,7 @@ CREATE TABLE IF NOT EXISTS paciente (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
   COMMENT='Dados demográficos por ocorrência RD. O identificador é da ocorrência.';
 
+-- Valores e pontos de serviços vinculados à ocorrência de AIH.
 CREATE TABLE IF NOT EXISTS servicos (
     id_servicos BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     val_sh DECIMAL(13,2) NULL COMMENT 'Valor dos serviços hospitalares.',
@@ -129,19 +161,11 @@ CREATE TABLE IF NOT EXISTS servicos (
     val_sp_fed DECIMAL(10,2) NULL COMMENT 'Complemento federal de serviços profissionais.',
     val_sh_ges DECIMAL(10,2) NULL COMMENT 'Complemento do gestor de serviços hospitalares.',
     val_sp_ges DECIMAL(10,2) NULL COMMENT 'Complemento do gestor de serviços profissionais.',
-    val_sadt DECIMAL(13,2) NULL,
-    val_rn DECIMAL(13,2) NULL,
-    val_acomp DECIMAL(13,2) NULL,
-    val_ortp DECIMAL(13,2) NULL,
-    val_sangue DECIMAL(13,2) NULL,
-    val_sadtsr DECIMAL(11,2) NULL,
-    val_transp DECIMAL(13,2) NULL,
-    val_obsang DECIMAL(11,2) NULL,
-    val_ped1ac DECIMAL(11,2) NULL,
-    tot_pt_sp DECIMAL(6,0) NULL COMMENT 'Total de pontos de serviços profissionais.',
     PRIMARY KEY (id_servicos)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
+-- A chave (arquivo, linha) localiza a ocorrência RD mesmo quando o número da AIH
+-- se repete. Os valores que falham na validação ficam em pendencias_rd.
 CREATE TABLE IF NOT EXISTS aih (
     id_aih BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'A carga usa o stg_id da ocorrência RD.',
     arquivo_origem CHAR(8) NOT NULL,
@@ -159,10 +183,6 @@ CREATE TABLE IF NOT EXISTS aih (
     regct CHAR(4) NULL COMMENT 'Regra contratual.',
     aud_just VARCHAR(50) NULL COMMENT 'Justificativa informada pelo auditor.',
     sis_just VARCHAR(50) NULL COMMENT 'Justificativa informada pelo estabelecimento.',
-    rubrica DECIMAL(5,0) NULL,
-    cpf_aut CHAR(11) NULL,
-    sequencia DECIMAL(9,0) NULL COMMENT 'SEQUENCIA informada no RD.',
-    remessa CHAR(21) NULL COMMENT 'REMESSA informada no RD.',
     fonte_orc CHAR(2) NULL COMMENT 'Fonte orçamentária. NULL quando ausente no layout RD.',
     id_servicos BIGINT UNSIGNED NOT NULL,
     id_gestor BIGINT UNSIGNED NOT NULL,
@@ -180,6 +200,7 @@ CREATE TABLE IF NOT EXISTS aih (
     CONSTRAINT ck_aih_linha CHECK (linha_origem > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
+-- Evento observado na ocorrência RD, com datas e indicadores tipados.
 CREATE TABLE IF NOT EXISTS internacao (
     id_internacao BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     espec CHAR(2) NULL,
@@ -219,11 +240,11 @@ CREATE TABLE IF NOT EXISTS internacao (
     CONSTRAINT ck_internacao_quantidades CHECK (diar_acom >= 0 AND qt_diarias >= 0 AND dias_perm >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
+-- Campos de procedimento da própria ocorrência RD.
 CREATE TABLE IF NOT EXISTS procedimentos (
     id_procedimentos BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     proc_solic CHAR(10) NULL COMMENT 'Procedimento solicitado.',
     proc_rea CHAR(10) NULL COMMENT 'Procedimento realizado.',
-    num_proc CHAR(4) NULL COMMENT 'Campo histórico NUM_PROC do RD.',
     complex CHAR(2) NULL COMMENT 'Complexidade.',
     financ CHAR(2) NULL COMMENT 'Tipo de financiamento.',
     faec_tp CHAR(6) NULL COMMENT 'Subtipo de financiamento FAEC.',
@@ -238,16 +259,11 @@ CREATE TABLE IF NOT EXISTS procedimentos (
         REFERENCES ref_procedimentos (ip_cod)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
+-- Diárias e valores de UTI e de atendimento em unidade intermediária.
 CREATE TABLE IF NOT EXISTS uti (
     id_uti BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    uti_mes_in DECIMAL(2,0) NULL,
-    uti_mes_an DECIMAL(2,0) NULL,
-    uti_mes_al DECIMAL(2,0) NULL,
     uti_mes_to DECIMAL(3,0) NULL COMMENT 'Total de dias de UTI.',
     marca_uti CHAR(2) NULL COMMENT 'Tipo de UTI.',
-    uti_int_in DECIMAL(2,0) NULL,
-    uti_int_an DECIMAL(2,0) NULL,
-    uti_int_al DECIMAL(2,0) NULL,
     uti_int_to DECIMAL(3,0) NULL COMMENT 'Total de diárias em unidade intermediária.',
     val_uti DECIMAL(8,2) NULL COMMENT 'Valor de UTI.',
     id_internacao BIGINT UNSIGNED NOT NULL,
@@ -255,11 +271,11 @@ CREATE TABLE IF NOT EXISTS uti (
     UNIQUE KEY uq_uti_id_internacao (id_internacao),
     CONSTRAINT fk_uti_internacao FOREIGN KEY (id_internacao) REFERENCES internacao (id_internacao),
     CONSTRAINT ck_uti_quantidades CHECK (
-        uti_mes_in >= 0 AND uti_mes_an >= 0 AND uti_mes_al >= 0 AND uti_mes_to >= 0
-        AND uti_int_in >= 0 AND uti_int_an >= 0 AND uti_int_al >= 0 AND uti_int_to >= 0
+        uti_mes_to >= 0 AND uti_int_to >= 0
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
+-- Cada posição de diagnóstico do RD pode produzir uma linha por internação.
 CREATE TABLE IF NOT EXISTS diagnostico (
     id_diagnostico BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     cd_cod CHAR(4) NOT NULL,
@@ -272,7 +288,7 @@ CREATE TABLE IF NOT EXISTS diagnostico (
         REFERENCES internacao (id_internacao),
     CONSTRAINT fk_diagnostico_cid FOREIGN KEY (cd_cod) REFERENCES ref_cid (cd_cod),
     CONSTRAINT ck_diagnostico_papel CHECK (
-        tipo_diagnostico IN ('DIAG_PRINC','DIAG_SECUN','CID_ASSO',
+        tipo_diagnostico IN ('DIAG_PRINC','CID_ASSO',
             'DIAGSEC1','DIAGSEC2','DIAGSEC3','DIAGSEC4','DIAGSEC5',
             'DIAGSEC6','DIAGSEC7','DIAGSEC8','DIAGSEC9')
     ),
@@ -280,3 +296,33 @@ CREATE TABLE IF NOT EXISTS diagnostico (
         tpdisec IS NULL OR (tpdisec IN ('0','1','2') AND tipo_diagnostico LIKE 'DIAGSEC%')
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- O primeiro dígito do código IBGE da UF identifica a grande região.
+-- As regiões geográficas imediata e intermediária continuam no catálogo municipal.
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW vw_municipio_regiao AS
+SELECT m.cod_municipio_datasus, m.cod_municipio_completo_ibge, m.nome_municipio, m.uf,
+       m.reg_geo_imediata, m.nome_reg_geo_imediata, m.latitude_sede, m.longitude_sede,
+       CASE LEFT(m.cod_uf_ibge, 1)
+           WHEN '1' THEN 'Norte'
+           WHEN '2' THEN 'Nordeste'
+           WHEN '3' THEN 'Sudeste'
+           WHEN '4' THEN 'Sul'
+           WHEN '5' THEN 'Centro-Oeste'
+       END AS grande_regiao
+FROM ref_municipio AS m;
+
+-- Regra RN01/RN02/RN05 usada pelas consultas SQL e pelo aplicativo de análise.
+-- O CASE verifica os dois municípios antes de comparar os códigos validados.
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW vw_internacao_deslocamento AS
+SELECT i.id_internacao, i.id_aih, a.arquivo_origem, a.ano_cmpt, a.mes_cmpt,
+       p.munic_res AS municipio_origem, e.munic_mov AS municipio_destino,
+       e.cnes, i.dias_perm, i.morte,
+       CASE
+           WHEN p.munic_res IS NULL OR e.munic_mov IS NULL THEN 'INDETERMINADA'
+           WHEN p.munic_res = e.munic_mov THEN 'LOCAL'
+           ELSE 'DESLOCADA'
+       END AS situacao
+FROM internacao AS i
+JOIN aih AS a ON a.id_aih = i.id_aih
+JOIN paciente AS p ON p.id_paciente = i.id_paciente
+JOIN estabelecimento AS e ON e.id_estabelecimento = i.id_estabelecimento;
