@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import argparse
 import csv
-import getpass
-import os
+import re
 import sys
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from ..database.mysql import adicionar_argumentos_mysql, conectar_mysql, inserir_lotes, sql_inserir
+from ..paths import PASTA_STAGING
 
-RAIZ_PROJETO = Path(__file__).resolve().parent.parent
-CSV_MUNICIPIOS = RAIZ_PROJETO / "staging/reference/ref_municipio.csv"
-TAMANHO_LOTE = 1000
+
+CSV_MUNICIPIOS = PASTA_STAGING / "reference/municipality_reference.csv"
 COLUNAS = (
     "cod_municipio_datasus", "cod_uf_ibge", "uf", "nome_uf",
     "reg_geo_intermediaria", "nome_reg_geo_intermediaria", "reg_geo_imediata",
@@ -22,39 +22,31 @@ COLUNAS = (
     "cod_localidade_sede", "nome_localidade_sede", "latitude_sede", "longitude_sede",
     "ano_referencia", "arquivo_fonte",
 )
+SUBCATEGORIA_SEDE = "subcategoria_localidade_sede"
+PRECISAO_COORDENADAS = Decimal("0.0001")
 
 
-def adicionar_argumentos_mysql(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=3333, help="Porta do MySQL (padrão: 3333)")
-    parser.add_argument("--user", required=True, help="Usuário do MySQL")
-
-
-def conectar_mysql(args: argparse.Namespace):
-    import mysql.connector
-
-    senha = os.getenv("MYSQL_PASSWORD")
-    if senha is None:
-        senha = getpass.getpass("Senha do MySQL: ")
-    return mysql.connector.connect(
-        host=args.host,
-        port=args.port,
-        user=args.user,
-        password=senha,
-        database="sihsus",
-        charset="utf8mb4",
-        sql_mode="STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE",
-        connection_timeout=10,
-    )
-
-
-def sql_inserir(tabela: str, colunas: tuple[str, ...]) -> str:
-    campos = ", ".join(f"`{coluna.lower()}`" for coluna in colunas)
-    marcadores = ", ".join(["%s"] * len(colunas))
-    return f"INSERT INTO `{tabela}` ({campos}) VALUES ({marcadores})"
+def _ler_coordenada(valor: str, limite: int, coluna: str, local: str) -> Decimal:
+    """Verifica se a coordenada cabe na coluna SQL sem arredondamento."""
+    try:
+        coordenada = Decimal(valor)
+    except InvalidOperation as erro:
+        raise ValueError(f"{local} tem {coluna} inválida.") from erro
+    if (
+        not coordenada.is_finite()
+        or abs(coordenada) > limite
+        or coordenada != coordenada.quantize(PRECISAO_COORDENADAS)
+    ):
+        raise ValueError(f"{local} tem {coluna} fora do intervalo ou da precisão.")
+    return coordenada
 
 
 def ler_municipios(caminho: Path) -> list[tuple]:
+    """Valida o CSV inteiro e devolve os registros na ordem do INSERT.
+
+    As colunas do CSV podem vir em outra ordem. A subcategoria da sede é o único
+    campo opcional e vira NULL quando está vazia.
+    """
     dados = []
     codigos_vistos = set()
     with caminho.open(encoding="utf-8-sig", newline="") as arquivo:
@@ -67,14 +59,15 @@ def ler_municipios(caminho: Path) -> list[tuple]:
             if None in linha or any(valor is None for valor in linha.values()):
                 raise ValueError(f"{local} tem quantidade incorreta de campos.")
             linha = {coluna: linha[coluna].strip() for coluna in COLUNAS}
-            subcategoria = "subcategoria_localidade_sede"
-            if any(not valor for coluna, valor in linha.items() if coluna != subcategoria):
+            if any(not valor for coluna, valor in linha.items() if coluna != SUBCATEGORIA_SEDE):
                 raise ValueError(f"{local} tem campo municipal obrigatório vazio.")
             codigo = linha["cod_municipio_datasus"]
             ibge = linha["cod_municipio_completo_ibge"]
+            # O RD usa seis dígitos. O sétimo é o verificador do código IBGE.
             if (
-                len(ibge) != 7 or not ibge.isascii() or not ibge.isdigit()
-                or codigo != ibge[:6] or linha["cod_uf_ibge"] != ibge[:2]
+                not re.fullmatch(r"[0-9]{7}", ibge)
+                or codigo != ibge[:6]
+                or linha["cod_uf_ibge"] != ibge[:2]
                 or linha["municipio"] != ibge[2:]
             ):
                 raise ValueError(f"{local} tem códigos municipais ou de UF incompatíveis.")
@@ -83,22 +76,13 @@ def ler_municipios(caminho: Path) -> list[tuple]:
             codigos_vistos.add(codigo)
 
             for coluna, limite in (("latitude_sede", 90), ("longitude_sede", 180)):
-                try:
-                    coordenada = Decimal(linha[coluna])
-                except InvalidOperation as erro:
-                    raise ValueError(f"{local} tem {coluna} inválida.") from erro
-                if (
-                    not coordenada.is_finite() or abs(coordenada) > limite
-                    or coordenada != coordenada.quantize(Decimal("0.0001"))
-                ):
-                    raise ValueError(f"{local} tem {coluna} fora do intervalo ou da precisão.")
-                linha[coluna] = coordenada
+                linha[coluna] = _ler_coordenada(linha[coluna], limite, coluna, local)
 
             ano = linha["ano_referencia"]
-            if not (len(ano) == 4 and ano.isascii() and ano.isdigit() and 1901 <= int(ano) <= 2155):
+            if not re.fullmatch(r"[0-9]{4}", ano) or not 1901 <= int(ano) <= 2155:
                 raise ValueError(f"{local} tem ano de referência inválido.")
             linha["ano_referencia"] = int(ano)
-            linha[subcategoria] = linha[subcategoria] or None
+            linha[SUBCATEGORIA_SEDE] = linha[SUBCATEGORIA_SEDE] or None
             dados.append(tuple(linha[coluna] for coluna in COLUNAS))
     if not dados:
         raise ValueError(f"{caminho} não contém municípios.")
@@ -106,15 +90,16 @@ def ler_municipios(caminho: Path) -> list[tuple]:
 
 
 def carregar_municipios(cursor, caminho: Path = CSV_MUNICIPIOS) -> int:
+    """Atualiza os municípios pela chave DATASUS e mantém a transação do chamador."""
     dados = ler_municipios(caminho)
     atualizar = ", ".join(f"`{coluna}` = novo.`{coluna}`" for coluna in COLUNAS[1:])
-    inserir = f"{sql_inserir('ref_municipio', COLUNAS)} AS novo ON DUPLICATE KEY UPDATE {atualizar}"
-    for inicio in range(0, len(dados), TAMANHO_LOTE):
-        cursor.executemany(inserir, dados[inicio:inicio + TAMANHO_LOTE])
+    inserir = sql_inserir("ref_municipio", COLUNAS)
+    inserir_lotes(cursor, f"{inserir} AS novo ON DUPLICATE KEY UPDATE {atualizar}", dados)
     return len(dados)
 
 
 def criar_parser() -> argparse.ArgumentParser:
+    """Define as opções usadas no terminal."""
     parser = argparse.ArgumentParser(description=__doc__)
     adicionar_argumentos_mysql(parser)
     parser.add_argument("--csv", type=Path, default=CSV_MUNICIPIOS, help="Caminho do CSV municipal")
@@ -122,7 +107,11 @@ def criar_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    """Carrega o catálogo municipal em uma única transação."""
     args = criar_parser().parse_args()
+    if not 1 <= args.port <= 65535:
+        print("[ERRO] --port deve estar entre 1 e 65535.", file=sys.stderr)
+        return 1
 
     try:
         from mysql.connector import Error
@@ -145,3 +134,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
