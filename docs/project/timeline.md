@@ -13,7 +13,7 @@
 | Operação e manutenção | SQL, índices, views, backup, alterações | banco funcionando e documentado            |
 
 # Descoberta
-Fontes: []
+[Fontes de dados e referências do projeto](../guides/references.md)
 
 ## Descrição dos dados
 Dicionário de dados: [../data/data_dictionary.md](../data/data_dictionary.md)

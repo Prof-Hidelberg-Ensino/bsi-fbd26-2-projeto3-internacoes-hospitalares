@@ -25,7 +25,7 @@ Consultas e análises manuais no MySQL
 - `sihsus` preserva a procedência em aih e distribui os atributos em tabelas relacionadas. Os códigos ou valores rejeitados em conversões ficam em `aih.pendencias_rd`.
 - Um número de AIH pode aparecer em mais de uma ocorrência RD. A análise usa a ocorrência como sua unidade de contagem.
 
-[Mapeamento dos dados](../data/source_mapping.md) · [Modelo relacional](../project/timeline.md#2-projeto-lógico)
+[Mapeamento dos dados](../data/source_mapping.md) · [Modelo relacional](../project/timeline.md#projeto-lógico)
 
 ## Estrutura do projeto
 
@@ -33,11 +33,11 @@ Consultas e análises manuais no MySQL
 | --- | --- |
 | `setup.py` | Prepara o ambiente e executa o pipeline. |
 | `src/` | Módulos de preparação, cargas e referências. |
-| database/sql/ | DDL, consultas e verificações MySQL. |
-| database/sample/ | Exportação populada de um recorte reproduzível. |
+| `database/sql/` | DDL dos esquemas MySQL. |
+| `database/general_query.sql` | Consultas de análise. |
 | database/model/ | Modelos produzidos nas fases anteriores. O DER atualizado está no entregável. |
 | docs/ | Entregável, requisitos e dicionário físico. |
 | staging/ | Arquivos de entrada, metadados e referências. |
 | docs/guides/ | Guias de uso e interpretação. |
 
-O projeto usa Python e MySQL. A interface Python e o módulo de análise foram removidos; consultas e análises serão feitas manualmente depois. A importação dos catálogos lê DBFs e CNVs do TAB_SIH e usa as estimativas do IBGE em CSV. [Instalação](installation-and-pipeline.md) · [Fontes de referência](references.md)
+O projeto usa Python e MySQL. As consultas são executadas no MySQL e têm [resultados e análises documentados](../answers/answers.md). A importação dos catálogos lê DBFs e CNVs do TAB_SIH e usa as estimativas do IBGE em CSV. [Instalação](installation-and-pipeline.md) · [Fontes de referência](references.md)

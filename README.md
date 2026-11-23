@@ -35,7 +35,7 @@ git lfs pull
 python3 setup.py --skip-decompress
 ~~~
 
-O instalador cria a pasta `.venv`, instala as dependências e prepara os CSVs. A opção `--skip-decompress` usa DBFs temporários durante a conversão. Use `--download` para incluir o download dos arquivos pela conexão FTP. Com o cliente mysql no PATH, acrescente `--load-db --user SEU_USUARIO` para criar os esquemas e executar as duas cargas. A porta padrão do projeto é `3333`. [Instalação, comandos manuais e restauração](docs/guides/installation-and-pipeline.md)
+O instalador cria a pasta `.venv`, instala as dependências e prepara os CSVs. A opção `--skip-decompress` usa DBFs temporários durante a conversão. Use `--download` para incluir o download dos arquivos pela conexão FTP. Com o cliente mysql no PATH, acrescente `--load-db --user SEU_USUARIO` para criar os esquemas e executar as duas cargas. A porta padrão do projeto é `3333`. [Instalação e comandos manuais](docs/guides/installation-and-pipeline.md)
 
 Com `--load-db`, use `--staging-from-dbc` para carregar os DBCs locais com CSVs temporários. Acrescente `--skip-decompress` para usar DBFs temporários também. [Carga a partir de DBC](docs/guides/installation-and-pipeline.md#carga-a-partir-de-dbc)
 
@@ -43,15 +43,15 @@ Com `--load-db`, use `--staging-from-dbc` para carregar os DBCs locais com CSVs 
 
 1. Execute os DDLs de [staging](database/sql/sihsus_staging.sql) e [SIH/SUS](database/sql/sihsus.sql), nessa ordem.
 2. Rode os módulos `src.database.load_staging` e `src.database.load_sihsus`, nessa ordem. A carga relacional lê os catálogos do `TAB_SIH.zip` e as referências municipais incluídas no repositório. [Comandos da carga manual](docs/guides/installation-and-pipeline.md#etapas-manuais)
-3. Execute e adapte manualmente as consultas SQL nos clientes MySQL. A implementação das análises será feita posteriormente.
+3. Execute o [script de consultas](database/general_query.sql) em um cliente MySQL. Os resultados exportados e suas análises estão reunidos em [respostas às perguntas](docs/answers/answers.md).
 
 
 ## Documentação
 
 - Estrutura do código em `src/`, da preparação dos arquivos às cargas do banco. [Guia dos programas Python](docs/guides/python-applications.md#organização-do-código)
-- [Índice para leitura no GitHub e leitor offline](site/README.md)
+- [Site da documentação, do código e dos resultados em CSV](website/README.md)
 - Guias de execução, scripts Python, SQL e referências. [Índice da documentação](docs/README.md)
-- Alterações do modelo, DER atualizado, normalização, DDL e dumps. [Timeline do projeto](docs/project/timeline.md)
+- Alterações do modelo, DER atualizado, normalização e DDL. [Timeline do projeto](docs/project/timeline.md)
 - Tipos, chaves e proveniência de todos os campos. [Dicionário de dados](docs/data/data_dictionary.md) · [Mapeamento RD](docs/data/source_mapping.md)
 - Escopo e perguntas do projeto. [Requisitos](docs/requirements/requirements.md) · [Perguntas de pesquisa](docs/requirements/questions.md)
 - Materiais das fases anteriores. [Apresentação da fase 1](https://youtu.be/efw-yxMpr7k) · [Apresentação da fase 2](https://youtu.be/dQSCDlHe-gc)

@@ -11,7 +11,7 @@ As funções e a documentação de cada etapa ficam nos módulos de `src/`. Na r
 | [`preparation/`](../../src/preparation) | Baixa DBCs, descompacta para DBF, converte para CSV e audita os CSVs. |
 | [`database/`](../../src/database) | Importa arquivos RD de CSV ou DBC no staging e carrega o banco relacional. `rd_fields.py` descreve o mapeamento e as validações do RD. |
 | [`reference/`](../../src/reference) | Lê catálogos do DATASUS e prepara referências municipais e populacionais do IBGE. |
-O módulo de análise e a interface Python foram removidos do escopo atual. As consultas e análises serão desenvolvidas e executadas manualmente depois, diretamente no MySQL.
+O módulo de análise e a interface Python foram removidos do escopo atual. As consultas são executadas diretamente no MySQL. [Script de consultas](../../database/general_query.sql) · [Resultados e análises](../answers/answers.md)
 
 ## Orquestração e arquivos
 

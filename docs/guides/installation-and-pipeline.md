@@ -26,7 +26,7 @@ py -3 setup.py --load-db --staging-from-dbc --skip-decompress --user {USUARIO}
 ~~~
 
 ~~~bash
-py -3 setup.py --load-db --staging-from-dbc --skip-decompress --user {USUARIO}   
+python3 setup.py --load-db --staging-from-dbc --skip-decompress --user {USUARIO}
 ~~~
 
 ## Etapas manuais
@@ -63,7 +63,7 @@ Execute primeiro `database/sql/sihsus_staging.sql` e depois `database/sql/sihsus
 ./.venv/bin/python -m src.database.load_sihsus --user SEU_USUARIO --port 3333
 ~~~
 
-O carregador inicializa o CSV municipal e os catálogos oficiais do `TAB_SIH.zip` e sincroniza as estimativas do IBGE. Os CSVs RD com a mesma origem e o mesmo SHA-256 são pulados na repetição. A carga relacional retoma as linhas ainda sem AIH. [Proveniência e integridade](database-and-analyses.md)
+O carregador inicializa o CSV municipal e os catálogos oficiais do `TAB_SIH.zip` e sincroniza as estimativas do IBGE. Os CSVs RD com a mesma origem e o mesmo SHA-256 são pulados na repetição. A carga relacional retoma as linhas ainda sem AIH. [Proveniência da ocorrência](overview.md#proveniência-da-ocorrência)
 
 A carga aceita os arquivos RD com o cabeçalho original e descarta os campos marcados com 🟥 antes de inserir os dados no staging. [Mapeamento do layout RD](../data/source_mapping.md)
 
@@ -92,5 +92,4 @@ Para fazer a carga pelo instalador, use `python setup.py --load-db --staging-fro
 | `staging/csv/` | CSVs usados pela carga bruta. |
 | `staging/metadata/` | Manifesto de download e hash SHA-256 dos DBCs. |
 | `staging/reference/` | Referências de municípios e estimativas de população. |
-| `database/sample/` | Dump restaurável de amostra. |
 | `database/backup/` | Exportações completas guardadas localmente. |

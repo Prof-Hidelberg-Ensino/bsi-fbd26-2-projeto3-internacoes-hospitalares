@@ -11,8 +11,8 @@ Este documento reúne as fontes externas usadas para montar as bases do projeto 
 ## Referências geográficas e demográficas
 
 - **Localidades do Brasil — Censo Demográfico 2022** — IBGE, Coordenação de Estruturas Territoriais. Os arquivos KML municipais fornecem nomes, códigos e atributos das localidades; o projeto usa os dados das sedes municipais para compor a referência geográfica.
-  - [Produto Localidades do Brasil e arquivos KML municipais](https://www.ibge.gov.br/geociencias/organizacao-do-territorio/estrutura-territorial/geociencias/organizacao-do-territorio/estrutura-territorial/27385-localidades.html)
-  - Arquivo de origem mantido no repositório: [`Localidades_Municipios_kml.zip`](../official_sources/IBGE/Localidades_Municipios_kml.zip).
+  - [Produto Localidades do Brasil e arquivos KML municipais](https://www.ibge.gov.br/geociencias/organizacao-do-territorio/tipologias-do-territorio/27385-localidades.html)
+  - Arquivo de origem disponível na página do IBGE: `Localidades_Municipios_kml.zip`.
   - [Referência municipal compilada](../../staging/reference/municipality_reference.csv). A coluna `arquivo_fonte` registra o KML de origem de cada município; `ano_referencia` registra o ano do arquivo.
 - **Estimativas da população residente para os municípios** — IBGE. A referência local foi gerada a partir das planilhas ODS oficiais de 1º de julho de 2025 e 2026, usando o código IBGE de sete dígitos.
   - [Estimativa 2025 (ODS)](https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/POP2025_20260828.ods)
